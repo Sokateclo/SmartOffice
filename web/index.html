@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SmartOffice — Tableau de bord</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>SmartOffice</h1>
+    <p>
+      Salle 1 · <span id="status">hors ligne</span> ·
+      dernière MAJ : <span id="lastUpdate">—</span>
+    </p>
+  </header>
+  <main id="cards">
+    <article class="card" data-id="fan"><h2>Ventilateur</h2><p class="state">—</p><p class="detail">—</p></article>
+    <article class="card" data-id="light"><h2>Lampe LED</h2><p class="state">—</p><p class="detail">—</p></article>
+    <article class="card" data-id="temp"><h2>Climatiseur</h2><p class="state">—</p><p class="detail">—</p></article>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

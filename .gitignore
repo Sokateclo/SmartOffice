@@ -1,0 +1,29 @@
+# Arduino
+*.hex
+*.elf
+*.bin
+build/
+libraries/
+.pio/
+.pioenvs/
+.piolibdeps/
+platformio.ini.user
+*.bak
+*.tmp
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.env
+.env.*
+!.env.example
+*.log
+
+# Divers
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.wokwi/
