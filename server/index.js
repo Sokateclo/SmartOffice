@@ -53,10 +53,12 @@ app.post('/api/measurements', (req, res) => {
  */
 app.get('/api/latest', (req, res) => {
   if (!latestData) {
-    return res.status(404).json({
-      error: 'Aucune mesure reçue pour le moment',
-      connection: 'offline',
-      stale: true
+    return res.json({
+      message: 'En attente de données...',
+      connection: 'waiting',
+      stale: true,
+      measurements: [],
+      equipments: []
     });
   }
 
@@ -79,7 +81,8 @@ app.get('/api/latest', (req, res) => {
       value: m.value,
       unit: m.unit,
       confidence: m.confidence !== undefined ? m.confidence : 0.8
-    }))
+    })),
+    measurements: latestData.measurements
   };
 
   return res.json(response);

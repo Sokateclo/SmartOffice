@@ -48,10 +48,14 @@ if (document.getElementById('cards')) {
     async function fetchData() {
         try {
             const response = await fetch(API_URL, { cache: 'no-store' });
+            
+            // Si le serveur répond avec une erreur HTTP (ex: 502 Bad Gateway)
+            if (!response.ok) throw new Error("Serveur injoignable");
+            
             const data = await response.json();
 
             // Si on a des vraies données de mesures
-            if (data && data.measurements) {
+            if (data && data.measurements && data.measurements.length > 0) {
                 document.getElementById('global-status').className = 'dot online';
                 document.getElementById('global-status-text').innerText = 'En ligne';
                 document.getElementById('lastUpdate').innerText = new Date().toLocaleTimeString();
@@ -62,10 +66,12 @@ if (document.getElementById('cards')) {
                     if (m.type === 'temperature') setCardData('temp', m.state, m.value + ' °C');
                 });
             } else {
-                // Si le serveur répond mais n'a pas de données (notre cas actuel)
-                throw new Error("Pas de données");
+                // Le serveur est en ligne, mais n'a pas encore reçu de données de Wokwi
+                document.getElementById('global-status').className = 'dot online';
+                document.getElementById('global-status-text').innerText = 'En attente de données...';
             }
         } catch (error) {
+            // Vrai problème : le serveur Render est éteint ou on a perdu internet
             document.getElementById('global-status').className = 'dot offline';
             document.getElementById('global-status-text').innerText = 'Hors ligne';
         }
