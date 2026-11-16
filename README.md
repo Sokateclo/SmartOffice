@@ -1,59 +1,72 @@
 # SmartOffice — Supervision IoT d'une salle
 
-Prototype ESP32 de supervision à distance des équipements d'une salle
-(ventilateurs, lampes, climatiseur, multiprise), **sans aucune commande
-électrique à distance**.
+Prototype ESP32 de supervision à distance de l'état probable des équipements
+d'une salle (ventilateur, lampes, climatiseur, multiprise).
+Système **en lecture seule** : aucune commande électrique à distance,
+aucune modification de l'installation existante.
 
-> Statut : V1 en cours (simulation Wokwi). Le matériel définitif sera
-> validé après visite technique de la salle.
+> **Statut** : V1 en cours — validation par simulation (Wokwi).
+> Le matériel définitif sera choisi après visite technique de la salle.
 
-## Contexte
+## Le problème
 
 Dans un bureau, des équipements restent parfois en marche après le départ
-des occupants. SmartOffice vise à détecter leur **état probable** et à le
-consulter à distance. Le système est en lecture seule : il n'agit jamais
-sur l'alimentation.
+des occupants, sans moyen simple de vérifier leur état à distance.
 
-## Architecture cible
+## La réponse
 
-ESP32 → Wi-Fi → serveur (API + stockage) → tableau de bord web
+Un boîtier autonome, transportable, non invasif :
 
-- **Capteurs** (méthodes à valider) : courant/consommation (ventilateur,
-  multiprise), détection optique (LED), température de soufflage (climatiseur).
-- **États** : `ON`, `OFF`, `INCONNU`, `HORS LIGNE`.
-- **Sécurité** : aucune modification du 230 V, pas de raccordement direct
-  au secteur sur la carte, pas d'intervention sur le circuit du climatiseur.
+- **ESP32** comme unité centrale,
+- capteurs adaptés à chaque équipement (courant, lumière, température),
+- transmission Wi-Fi vers un serveur,
+- tableau de bord web consultable à distance.
 
-## Structure du dépôt
+## Architecture
 
-- `docs/` — cahier des charges, schéma de données, architecture, journal.
-- `simulation/wokwi/` — prototype virtuel (circuit + firmware).
-- `server/` — API de réception et stockage (à venir).
-- `web/` — tableau de bord.
+    ESP32  ──Wi-Fi──▶  Serveur (API + stockage)  ──▶  Tableau de bord web
 
-## Démarrage rapide (simulation)
+États manipulés : `ON`, `OFF`, `INCONNU`, `HORS LIGNE`.
+Le climatiseur est traité à part (`COOLING_DETECTED`) : la température
+de soufflage ne prouve pas l'alimentation électrique.
 
-1. Ouvrir <https://wokwi.com/projects/new/esp32>
-2. Remplacer `sketch.ino` et `diagram.json` par les fichiers du dépôt.
-3. Lancer la simulation, ouvrir le moniteur série (115200 bauds).
-4. On doit voir une ligne JSON toutes les 2 s.
+## Stack et outils
 
-## Planning V1
+| Domaine | Outil / techno |
+|---------|----------------|
+| Carte | ESP32 DevKit |
+| Firmware | Arduino (C++) |
+| Simulation | Wokwi |
+| Serveur | Node.js + Express |
+| Base de données | à choisir (SQLite en V1 si possible) |
+| Frontend | HTML / CSS / JS |
+| Versionnage | Git + GitHub (dépôt privé) |
 
-| Jour | Objectif |
-|------|----------|
-| Ven 13 | Dépôt, schéma de données, squelette simulateur |
-| Sam 14 | Circuit Wokwi + acquisition 3 capteurs |
-| Dim 15 | Transmission HTTP vers serveur local |
-| Lun 16 | Tableau de bord web temps réel |
-| Mar 17 | Test de bout en bout + démonstration |
+## Organisation du dépôt
 
-## Sécurité et limites
+    smartoffice-iot/
+    ├── docs/           documentation du projet (voir ci-dessous)
+    ├── simulation/     prototype virtuel Wokwi (circuit + firmware)
+    ├── server/         API de réception et stockage
+    └── web/            tableau de bord
+
+## Documentation
+
+Tout le détail vit dans `docs/` :
+
+- [`docs/cahier-des-charges.md`](docs/cahier-des-charges.md) — cadrage fonctionnel et technique
+- [`docs/architecture.md`](docs/architecture.md) — architecture matérielle et logicielle
+- [`docs/data-schema.md`](docs/data-schema.md) — format des trames échangées
+- [`docs/guide-utilisation.md`](docs/guide-utilisation.md) — lancer la simulation, le serveur, le dashboard
+- [`docs/decisions.md`](docs/decisions.md) — registre des décisions techniques
+- [`docs/journal.md`](docs/journal.md) — journal de projet (suit l'avancement)
+
+## Sécurité et limites (rappel)
 
 - Aucun câble secteur coupé, dénudé ou ouvert.
-- La température du climatiseur ne prouve pas son alimentation électrique :
-  l'interface affiche « refroidissement détecté », pas « ON ».
-- Un équipement `HORS LIGNE` n'est **jamais** considéré comme éteint.
+- Aucun raccordement direct au 230 V sur la carte.
+- Aucune intervention sur le circuit du climatiseur.
+- Un équipement `HORS LIGNE` n'est jamais considéré comme éteint.
 
 ## Licence
 

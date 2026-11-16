@@ -4,21 +4,43 @@
   "editor": "wokwi",
   "parts": [
     { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
-    { "type": "wokwi-potentiometer", "id": "pot1", "top": -80, "left": 200, "attrs": { "value": "0" } },
-    { "type": "wokwi-photoresistor-sensor", "id": "ldr1", "top": 60, "left": 260, "attrs": {} },
-    { "type": "wokwi-ntc-temperature-sensor", "id": "ntc1", "top": 170, "left": 260, "attrs": {} }
+    { "type": "wokwi-potentiometer", "id": "pot1", "top": -120, "left": 220, "attrs": { "value": "0" } },
+    { "type": "wokwi-photoresistor-sensor", "id": "ldr1", "top": 0, "left": 260, "attrs": {} },
+    { "type": "wokwi-ds18b20", "id": "temp1", "top": 120, "left": 260, "attrs": {} },
+    { "type": "wokwi-resistor", "id": "r_pullup", "top": 150, "left": 200, "attrs": { "value": "4700" } },
+    { "type": "wokwi-led", "id": "led_fan", "top": -60, "left": -120, "attrs": { "color": "green" } },
+    { "type": "wokwi-led", "id": "led_light", "top": 20, "left": -120, "attrs": { "color": "green" } },
+    { "type": "wokwi-led", "id": "led_ac", "top": 100, "left": -120, "attrs": { "color": "blue" } },
+    { "type": "wokwi-resistor", "id": "r_fan", "top": -60, "left": -60, "attrs": { "value": "220" } },
+    { "type": "wokwi-resistor", "id": "r_light", "top": 20, "left": -60, "attrs": { "value": "220" } },
+    { "type": "wokwi-resistor", "id": "r_ac", "top": 100, "left": -60, "attrs": { "value": "220" } }
   ],
   "connections": [
-    [ "esp:3V3",  "pot1:VCC", "red",   [] ],
-    [ "esp:GND.1","pot1:GND", "black", [] ],
-    [ "esp:34",   "pot1:SIG", "green", [] ],
+    [ "esp:3V3", "pot1:VCC", "red", [] ],
+    [ "esp:GND.1", "pot1:GND", "black", [] ],
+    [ "esp:34", "pot1:SIG", "green", [] ],
 
-    [ "esp:3V3",  "ldr1:VCC", "red",   [] ],
-    [ "esp:GND.1","ldr1:GND", "black", [] ],
-    [ "esp:35",   "ldr1:AO",  "green", [] ],
+    [ "esp:3V3", "ldr1:VCC", "red", [] ],
+    [ "esp:GND.1", "ldr1:GND", "black", [] ],
+    [ "esp:35", "ldr1:AO", "green", [] ],
 
-    [ "esp:3V3",  "ntc1:VCC", "red",   [] ],
-    [ "esp:GND.1","ntc1:GND", "black", [] ],
-    [ "esp:32",   "ntc1:OUT", "green", [] ]
-  ]
+    [ "esp:3V3", "temp1:VDD", "red", [] ],
+    [ "esp:GND.1", "temp1:GND", "black", [] ],
+    [ "esp:15", "temp1:DQ", "gold", [] ],
+    [ "esp:3V3", "r_pullup:1", "red", [] ],
+    [ "esp:15", "r_pullup:2", "gold", [] ],
+
+    [ "esp:25", "r_fan:1", "green", [] ],
+    [ "r_fan:2", "led_fan:A", "green", [] ],
+    [ "esp:GND.2", "led_fan:C", "black", [] ],
+
+    [ "esp:26", "r_light:1", "green", [] ],
+    [ "r_light:2", "led_light:A", "green", [] ],
+    [ "esp:GND.2", "led_light:C", "black", [] ],
+
+    [ "esp:27", "r_ac:1", "blue", [] ],
+    [ "r_ac:2", "led_ac:A", "blue", [] ],
+    [ "esp:GND.2", "led_ac:C", "black", [] ]
+  ],
+  "dependencies": {}
 }

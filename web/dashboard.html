@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SmartOffice — Tableau de bord</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <div class="header-title">
+      <!-- Ton logo PNG dans le header -->
+      <img src="assets/logo.png" alt="Logo" class="header-logo">
+      <h1>Smart Office</h1>
+    </div>
+    <div class="header-status">
+      <div class="status-global">
+        <span id="global-status" class="dot offline"></span>
+        <span id="global-status-text">Hors ligne</span>
+      </div>
+      <p>Dernière mise à jour : <span id="lastUpdate">—</span></p>
+    </div>
+  </header>
+
+  <main id="cards">
+    <!-- Carte Ventilateur -->
+    <article class="card" data-id="fan">
+      <h2>
+        <img src="assets/ventilateur.png" alt="Ventilateur" class="card-icon">
+        Ventilateur
+      </h2>
+      <p class="detail">Valeur mesurée : <span class="val">—</span></p>
+      <div class="state-container">
+        <span class="state-dot"></span>
+        <span class="state-text">INCONNU</span>
+      </div>
+    </article>
+
+    <!-- Carte Lampe -->
+    <article class="card" data-id="light">
+      <h2>
+        <img src="assets/lampe.png" alt="Lampe" class="card-icon">
+        Lampe LED
+      </h2>
+      <p class="detail">Valeur mesurée : <span class="val">—</span></p>
+      <div class="state-container">
+        <span class="state-dot"></span>
+        <span class="state-text">INCONNU</span>
+      </div>
+    </article>
+
+    <!-- Carte Climatiseur -->
+    <article class="card" data-id="temp">
+      <h2>
+        <img src="assets/clim.png" alt="Climatiseur" class="card-icon">
+        Climatiseur
+      </h2>
+      <p class="detail">Valeur mesurée : <span class="val">—</span></p>
+      <div class="state-container">
+        <span class="state-dot"></span>
+        <span class="state-text">INCONNU</span>
+      </div>
+    </article>
+  </main>
+
+  <footer class="alert-bar">
+    ⚠️ Alertes : <span id="alert-text">Aucune alerte pour le moment.</span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

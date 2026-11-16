@@ -3,22 +3,17 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>SmartOffice — Tableau de bord</title>
+  <title>SmartOffice — Chargement</title>
   <link rel="stylesheet" href="style.css" />
 </head>
-<body>
-  <header>
-    <h1>SmartOffice</h1>
-    <p>
-      Salle 1 · <span id="status">hors ligne</span> ·
-      dernière MAJ : <span id="lastUpdate">—</span>
-    </p>
-  </header>
-  <main id="cards">
-    <article class="card" data-id="fan"><h2>Ventilateur</h2><p class="state">—</p><p class="detail">—</p></article>
-    <article class="card" data-id="light"><h2>Lampe LED</h2><p class="state">—</p><p class="detail">—</p></article>
-    <article class="card" data-id="temp"><h2>Climatiseur</h2><p class="state">—</p><p class="detail">—</p></article>
-  </main>
+<body class="splash-body">
+  <div class="splash-container">
+    <!-- Ton logo PNG ici -->
+    <img src="assets/logo.png" alt="Logo SmartOffice" class="splash-logo">
+    
+    <h1>Smart Office</h1>
+    <p id="loading-text">Initialisation du système...</p>
+  </div>
   <script src="app.js"></script>
 </body>
 </html>

@@ -1,0 +1,22 @@
+{
+  "name": "smartoffice-server",
+  "version": "1.0.0",
+  "description": "Serveur backend SmartOffice - Ingestion des télémesures IoT et API tableau de bord",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "keywords": [
+    "smartoffice",
+    "iot",
+    "esp32",
+    "express",
+    "dashboard"
+  ],
+  "author": "SmartOffice Team",
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
+  }
+}

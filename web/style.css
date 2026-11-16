@@ -1,12 +1,107 @@
-:root { --on:#1e9e5a; --off:#7a7a7a; --unknown:#c98a00; --bg:#f5f7fa; }
+:root {
+  --on: #1e9e5a;
+  --off: #7a7a7a;
+  --cooling: #0284c7;
+  --unknown: #c98a00;
+  --bg: #f5f7fa;
+  --dark: #0f172a; /* Le bleu foncé de Figma */
+}
+
 * { box-sizing: border-box; }
-body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:#1d2330; }
-header { padding:1rem 2rem; background:#0f172a; color:#fff; }
-header h1 { margin:0 0 .25rem; font-size:1.3rem; }
-#cards { display:grid; gap:1rem; padding:1.5rem; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); }
-.card { background:#fff; border-radius:10px; padding:1rem 1.2rem; box-shadow:0 2px 6px rgba(0,0,0,.06); border-left:6px solid var(--off); }
-.card .state { font-size:1.4rem; font-weight:600; margin:.2rem 0; }
-.card .detail { color:#555; margin:0; font-size:.9rem; }
-.card.on { border-left-color: var(--on); }
-.card.off { border-left-color: var(--off); }
-.card.unknown { border-left-color: var(--unknown); }
+body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: #1d2330; }
+
+/* --- HEADER --- */
+header { 
+  padding: 1rem 2rem; 
+  background: var(--dark); 
+  color: #fff; 
+  display: flex; 
+  justify-content: space-between; /* Écarte le titre à gauche et le statut à droite */
+  align-items: center;
+}
+.header-title { display: flex; align-items: center; gap: 10px; }
+.header-title .logo { font-size: 24px; }
+.header-title h1 { margin: 0; font-size: 1.3rem; }
+
+.header-status { text-align: right; }
+.header-status p { margin: 5px 0 0 0; font-size: 0.85rem; opacity: 0.8; }
+.status-global { display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-weight: bold; font-size: 0.95rem; }
+
+/* Le point vert/rouge du header */
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.dot.online { background-color: var(--on); }
+.dot.offline { background-color: #ef4444; /* rouge */ }
+
+/* --- GRILLE DES CARTES --- */
+#cards {
+  display: grid;
+  gap: 1.5rem;
+  padding: 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+/* --- LES CARTES --- */
+.card {
+  background: #fff;
+  border-radius: 15px; /* Plus arrondi comme sur Figma */
+  padding: 1.5rem;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+  border: 1px solid #e2e8f0; /* Bordure grise fine tout autour */
+}
+
+.card h2 { margin: 0 0 1rem 0; font-size: 1.1rem; color: #1e293b; display: flex; align-items: center; gap: 8px; }
+.card .detail { color: #64748b; margin: 0 0 1rem 0; font-size: 0.95rem; }
+.card .val { font-weight: bold; color: #1e293b; }
+
+/* Le conteneur de l'état (Pastille + Texte) */
+.state-container { display: flex; align-items: center; gap: 8px; font-weight: bold; font-size: 0.95rem; }
+.state-dot { width: 12px; height: 12px; border-radius: 50%; background-color: var(--off); }
+
+/* --- COULEURS DES ÉTATS (Géré par le JS) --- */
+.card.on .state-dot { background-color: var(--on); }
+.card.on .state-text { color: var(--on); }
+
+.card.off .state-dot { background-color: var(--off); }
+.card.off .state-text { color: var(--off); }
+
+.card.cooling .state-dot { background-color: var(--cooling); }
+.card.cooling .state-text { color: var(--cooling); }
+
+.card.unknown .state-dot { background-color: var(--unknown); }
+.card.unknown .state-text { color: var(--unknown); }
+
+/* --- BARRE D'ALERTE EN BAS --- */
+.alert-bar {
+  background: var(--dark);
+  color: #fff;
+  padding: 1rem 2rem;
+  position: fixed;
+  bottom: 0;
+  width: 100%;
+  font-size: 0.95rem;
+}
+/* --- GESTION DES IMAGES PNG --- */
+
+/* Le logo dans le header du dashboard */
+.header-logo {
+  width: 32px;  /* Ajuste la taille selon ton logo */
+  height: 32px;
+  object-fit: contain; /* Empêche l'image d'être déformée */
+}
+
+/* Les icônes dans les cartes */
+.card-icon {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+/* Le logo géant de la page de chargement */
+.splash-logo {
+  width: 120px;
+  height: auto;
+  margin-bottom: 20px;
+  animation: pulse 2s infinite ease-in-out;
+}
+
+/* (Le reste de ton CSS : .splash-body, .splash-container, .dot, .card, etc. reste identique) */
