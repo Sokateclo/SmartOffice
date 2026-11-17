@@ -1,46 +1,146 @@
 {
   "version": 1,
-  "author": "SmartOffice",
+  "author": "Kafui Ted-Clovis SONOUNAMETO",
   "editor": "wokwi",
   "parts": [
-    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
-    { "type": "wokwi-potentiometer", "id": "pot1", "top": -120, "left": 220, "attrs": { "value": "0" } },
-    { "type": "wokwi-photoresistor-sensor", "id": "ldr1", "top": 0, "left": 260, "attrs": {} },
-    { "type": "wokwi-ds18b20", "id": "temp1", "top": 120, "left": 260, "attrs": {} },
-    { "type": "wokwi-resistor", "id": "r_pullup", "top": 150, "left": 200, "attrs": { "value": "4700" } },
-    { "type": "wokwi-led", "id": "led_fan", "top": -60, "left": -120, "attrs": { "color": "green" } },
-    { "type": "wokwi-led", "id": "led_light", "top": 20, "left": -120, "attrs": { "color": "green" } },
-    { "type": "wokwi-led", "id": "led_ac", "top": 100, "left": -120, "attrs": { "color": "blue" } },
-    { "type": "wokwi-resistor", "id": "r_fan", "top": -60, "left": -60, "attrs": { "value": "220" } },
-    { "type": "wokwi-resistor", "id": "r_light", "top": 20, "left": -60, "attrs": { "value": "220" } },
-    { "type": "wokwi-resistor", "id": "r_ac", "top": 100, "left": -60, "attrs": { "value": "220" } }
+    {
+      "type": "wokwi-breadboard",
+      "id": "bb1",
+      "top": -97.8,
+      "left": -197.2,
+      "rotate": 270,
+      "attrs": { "color": "#eeefed" }
+    },
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 102.8,
+      "left": -177.04,
+      "rotate": 180,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-ds18b20",
+      "id": "temp1",
+      "top": 80.98,
+      "left": 113.23,
+      "rotate": 90,
+      "attrs": { "temperature": "28" }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot1",
+      "top": 239.8,
+      "left": 117.3,
+      "rotate": 90,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led1",
+      "top": -49.2,
+      "left": 179.4,
+      "rotate": 90,
+      "attrs": { "color": "red" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led2",
+      "top": 27.6,
+      "left": 179.4,
+      "rotate": 90,
+      "attrs": { "color": "green" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led3",
+      "top": -10.8,
+      "left": 179.4,
+      "rotate": 90,
+      "attrs": { "color": "yellow" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r2",
+      "top": 51.95,
+      "left": 105.6,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r3",
+      "top": 13.55,
+      "left": 96,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r4",
+      "top": -24.85,
+      "left": 96,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": 100.8,
+      "left": 153.05,
+      "rotate": 90,
+      "attrs": { "value": "4700" }
+    },
+    {
+      "type": "wokwi-photoresistor-sensor",
+      "id": "ldr1",
+      "top": 156.6,
+      "left": 113.2,
+      "rotate": 180,
+      "attrs": {}
+    }
   ],
   "connections": [
-    [ "esp:3V3", "pot1:VCC", "red", [] ],
-    [ "esp:GND.1", "pot1:GND", "black", [] ],
-    [ "esp:34", "pot1:SIG", "green", [] ],
-
-    [ "esp:3V3", "ldr1:VCC", "red", [] ],
-    [ "esp:GND.1", "ldr1:GND", "black", [] ],
-    [ "esp:35", "ldr1:AO", "green", [] ],
-
-    [ "esp:3V3", "temp1:VDD", "red", [] ],
-    [ "esp:GND.1", "temp1:GND", "black", [] ],
-    [ "esp:15", "temp1:DQ", "gold", [] ],
-    [ "esp:3V3", "r_pullup:1", "red", [] ],
-    [ "esp:15", "r_pullup:2", "gold", [] ],
-
-    [ "esp:25", "r_fan:1", "green", [] ],
-    [ "r_fan:2", "led_fan:A", "green", [] ],
-    [ "esp:GND.2", "led_fan:C", "black", [] ],
-
-    [ "esp:26", "r_light:1", "green", [] ],
-    [ "r_light:2", "led_light:A", "green", [] ],
-    [ "esp:GND.2", "led_light:C", "black", [] ],
-
-    [ "esp:27", "r_ac:1", "blue", [] ],
-    [ "r_ac:2", "led_ac:A", "blue", [] ],
-    [ "esp:GND.2", "led_ac:C", "black", [] ]
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "esp:3V3", "bb1:tp.1", "red", [ "h0" ] ],
+    [ "pot1:GND", "bb1:tn.3", "black", [ "h0" ] ],
+    [ "pot1:VCC", "bb1:tp.3", "red", [ "h0" ] ],
+    [ "pot1:SIG", "bb1:4t.d", "magenta", [ "h0" ] ],
+    [ "esp:34", "bb1:4t.a", "magenta", [ "h38.25", "v19.2" ] ],
+    [ "bb1:12t.a", "bb1:tp.9", "red", [ "h0" ] ],
+    [ "bb1:13t.a", "bb1:tn.10", "black", [ "h0" ] ],
+    [ "bb1:21t.a", "bb1:tp.16", "red", [ "h0" ] ],
+    [ "bb1:tn.18", "bb1:23t.a", "black", [ "h0" ] ],
+    [ "bb1:35t.a", "esp:25", "white", [ "h-86.4", "v220.8" ] ],
+    [ "bb1:31t.b", "esp:26", "yellow", [ "h-115.2", "v124.8" ] ],
+    [ "bb1:27t.a", "esp:27", "green", [ "h-134.4", "v124.8" ] ],
+    [ "bb1:36b.f", "bb1:tn.29", "black", [ "h0" ] ],
+    [ "bb1:32b.f", "bb1:tn.26", "black", [ "h0" ] ],
+    [ "bb1:28b.f", "bb1:tn.22", "black", [ "h0" ] ],
+    [ "r1:1", "bb1:22t.c", "#8f4814", [ "h0" ] ],
+    [ "r1:2", "bb1:21t.c", "#8f4814", [ "h0" ] ],
+    [ "esp:15", "bb1:22t.a", "orange", [ "v0" ] ],
+    [ "esp:GND.1", "bb1:tn.1", "black", [ "h0" ] ],
+    [ "ldr1:AO", "esp:35", "blue", [ "h0" ] ],
+    [ "led1:A", "bb1:35b.j", "", [ "$bb" ] ],
+    [ "led1:C", "bb1:36b.j", "", [ "$bb" ] ],
+    [ "led2:A", "bb1:27b.j", "", [ "$bb" ] ],
+    [ "led2:C", "bb1:28b.j", "", [ "$bb" ] ],
+    [ "led3:A", "bb1:31b.j", "", [ "$bb" ] ],
+    [ "led3:C", "bb1:32b.j", "", [ "$bb" ] ],
+    [ "r2:1", "bb1:27t.d", "", [ "$bb" ] ],
+    [ "r2:2", "bb1:27b.h", "", [ "$bb" ] ],
+    [ "r3:1", "bb1:31t.c", "", [ "$bb" ] ],
+    [ "r3:2", "bb1:31b.g", "", [ "$bb" ] ],
+    [ "r4:1", "bb1:35t.c", "", [ "$bb" ] ],
+    [ "r4:2", "bb1:35b.g", "", [ "$bb" ] ],
+    [ "r1:1", "bb1:25b.j", "", [ "$bb" ] ],
+    [ "r1:2", "bb1:19b.j", "", [ "$bb" ] ],
+    [ "ldr1:VCC", "bb1:12t.e", "", [ "$bb" ] ],
+    [ "ldr1:GND", "bb1:13t.e", "", [ "$bb" ] ],
+    [ "ldr1:DO", "bb1:14t.e", "", [ "$bb" ] ],
+    [ "ldr1:AO", "bb1:15t.e", "", [ "$bb" ] ],
+    [ "temp1:GND", "bb1:23t.d", "", [ "$bb" ] ],
+    [ "temp1:DQ", "bb1:22t.d", "", [ "$bb" ] ],
+    [ "temp1:VCC", "bb1:21t.d", "", [ "$bb" ] ]
   ],
   "dependencies": {}
 }

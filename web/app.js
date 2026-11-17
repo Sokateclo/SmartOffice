@@ -9,13 +9,11 @@ if (document.querySelector('.splash-body')) {
     async function init() {
         loadingText.innerText = "Connexion au serveur...";
         try {
-            // On essaie de joindre le serveur
             await fetch(API_URL, { cache: 'no-store' });
         } catch (e) {
             console.log("Serveur en cours de réveil...");
         }
         
-        // Quoi qu'il arrive, on redirige après 1.5 secondes
         loadingText.innerText = "Initialisation de l'interface...";
         setTimeout(() => {
             window.location.href = "dashboard.html";
@@ -54,8 +52,8 @@ if (document.getElementById('cards')) {
             if (data.stale || !data.measurements) {
                 document.getElementById('global-status').className = 'dot offline';
                 document.getElementById('global-status-text').innerText = 'Hors ligne (Données périmées)';
+                document.getElementById('alert-text').innerText = "Aucune alerte pour le moment.";
                 
-                // On remet tout à zéro
                 setCardData('fan', 'INCONNU', '—');
                 setCardData('light', 'INCONNU', '—');
                 setCardData('temp', 'INCONNU', '—');
@@ -67,11 +65,23 @@ if (document.getElementById('cards')) {
             document.getElementById('global-status-text').innerText = 'En ligne';
             document.getElementById('lastUpdate').innerText = new Date().toLocaleTimeString();
 
+            let alerteTexte = "Aucune alerte pour le moment.";
+
             data.measurements.forEach(m => {
                 if (m.type === 'current') setCardData('fan', m.state, m.value + ' A');
                 if (m.type === 'light') setCardData('light', m.state, m.value + ' Lux');
-                if (m.type === 'temperature') setCardData('temp', m.state, m.value + ' °C');
+                
+                if (m.type === 'temperature') {
+                    if (m.state === 'INCONNU') {
+                        setCardData('temp', 'INCONNU', 'Capteur HS');
+                        alerteTexte = "⚠️ Alerte : Le capteur du climatiseur est défaillant !";
+                    } else {
+                        setCardData('temp', m.state, m.value + ' °C');
+                    }
+                }
             });
+
+            document.getElementById('alert-text').innerText = alerteTexte;
 
         } catch (error) {
             document.getElementById('global-status').className = 'dot offline';

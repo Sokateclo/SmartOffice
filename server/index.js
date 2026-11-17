@@ -8,14 +8,25 @@ app.use(express.text());
 app.use(express.static(path.join(__dirname, '../web')));
 
 let derniereMesure = null; 
-let derniereHeureReception = 0; // NOUVEAU : On mémorise quand on a reçu la donnée
+let derniereHeureReception = 0;
 
 app.post('/api/measurements', (req, res) => {
     try {
         const parts = req.body.split(',');
         const courant = parseFloat(parts[0]);
         const lumiere = parseInt(parts[1]);
-        const temperature = parseFloat(parts[2]);
+        const temperatureBrute = parts[2];
+
+        // Gestion de l'état du climatiseur
+        let etatClim = "OFF";
+        let valeurTemp = parseFloat(temperatureBrute);
+
+        if (temperatureBrute === "ERR" || isNaN(valeurTemp) || valeurTemp <= -100) {
+            etatClim = "INCONNU"; // Capteur défaillant
+            valeurTemp = null;
+        } else if (valeurTemp < 18.0) {
+            etatClim = "COOLING_DETECTED";
+        }
 
         derniereMesure = {
             deviceId: "esp32-salle-1",
@@ -25,11 +36,11 @@ app.post('/api/measurements', (req, res) => {
             measurements: [
                 { equipmentId: "ventilateur-1", type: "current", value: courant, unit: "A", state: courant > 0.5 ? "ON" : "OFF" },
                 { equipmentId: "lampe-1", type: "light", value: lumiere, unit: "lux", state: lumiere < 600 ? "ON" : "OFF" },
-                { equipmentId: "climatiseur-1", type: "temperature", value: temperature, unit: "°C", state: temperature < 18.0 ? "COOLING_DETECTED" : "OFF" }
+                { equipmentId: "climatiseur-1", type: "temperature", value: valeurTemp, unit: "°C", state: etatClim }
             ]
         };
         
-        derniereHeureReception = Date.now(); // NOUVEAU : On note l'heure exacte
+        derniereHeureReception = Date.now(); 
         res.status(201).send("OK");
     } catch (error) {
         res.status(400).send("Format invalide");
@@ -37,18 +48,17 @@ app.post('/api/measurements', (req, res) => {
 });
 
 app.get('/api/latest', (req, res) => {
-    // Si on n'a jamais reçu de données
     if (!derniereMesure) {
         return res.json({ error: "Aucune mesure", stale: true });
     }
 
-    // NOUVEAU : On vérifie si la dernière donnée date de plus de 60 secondes (60000 ms)
+    // Délai de 30 secondes avant de considérer que c'est périmé
     const tempsEcoule = Date.now() - derniereHeureReception;
-    const estObsolete = tempsEcoule > 60000; 
+    const estObsolete = tempsEcoule > 30000; 
 
     res.json({
         ...derniereMesure,
-        stale: estObsolete // On ajoute un drapeau "stale" (périmé)
+        stale: estObsolete
     });
 });
 
