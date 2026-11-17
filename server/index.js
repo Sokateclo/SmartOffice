@@ -42,9 +42,9 @@ app.get('/api/latest', (req, res) => {
         return res.json({ error: "Aucune mesure", stale: true });
     }
 
-    // NOUVEAU : On vérifie si la dernière donnée date de plus de 10 secondes (10000 ms)
+    // NOUVEAU : On vérifie si la dernière donnée date de plus de 60 secondes (60000 ms)
     const tempsEcoule = Date.now() - derniereHeureReception;
-    const estObsolete = tempsEcoule > 10000; 
+    const estObsolete = tempsEcoule > 60000; 
 
     res.json({
         ...derniereMesure,
