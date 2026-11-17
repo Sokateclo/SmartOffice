@@ -13,7 +13,7 @@ let derniereMesure = {};
 
 // 1. Route pour recevoir les données de l'ESP32 (Texte Brut)
 app.post('/api/measurements', (req, res) => {
-    console.log("📥 Texte reçu de l'ESP32 :", req.body);
+    console.log("Texte reçu de l'ESP32 :", req.body);
 
     try {
         // On coupe le texte reçu (ex: "1.24,450,22.5") à chaque virgule
@@ -49,5 +49,5 @@ app.get('/api/latest', (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-    console.log(`🚀 Serveur démarré sur le port ${PORT}`);
+    console.log(`Serveur démarré sur le port ${PORT}`);
 });
