@@ -4,26 +4,19 @@ const path = require('path');
 
 const app = express();
 app.use(cors());
-// On indique à Express qu'il va recevoir du texte brut, pas du JSON
 app.use(express.text()); 
-
 app.use(express.static(path.join(__dirname, '../web')));
 
-let derniereMesure = {}; 
+let derniereMesure = null; 
+let derniereHeureReception = 0; // NOUVEAU : On mémorise quand on a reçu la donnée
 
-// 1. Route pour recevoir les données de l'ESP32 (Texte Brut)
 app.post('/api/measurements', (req, res) => {
-    console.log("Texte reçu de l'ESP32 :", req.body);
-
     try {
-        // On coupe le texte reçu (ex: "1.24,450,22.5") à chaque virgule
         const parts = req.body.split(',');
-        
         const courant = parseFloat(parts[0]);
         const lumiere = parseInt(parts[1]);
         const temperature = parseFloat(parts[2]);
 
-        // Le serveur reconstruit le JSON propre pour le site web
         derniereMesure = {
             deviceId: "esp32-salle-1",
             roomId: "salle-1",
@@ -35,16 +28,28 @@ app.post('/api/measurements', (req, res) => {
                 { equipmentId: "climatiseur-1", type: "temperature", value: temperature, unit: "°C", state: temperature < 18.0 ? "COOLING_DETECTED" : "OFF" }
             ]
         };
-
+        
+        derniereHeureReception = Date.now(); // NOUVEAU : On note l'heure exacte
         res.status(201).send("OK");
     } catch (error) {
-        console.error("Erreur de format de données", error);
         res.status(400).send("Format invalide");
     }
 });
 
 app.get('/api/latest', (req, res) => {
-    res.json(derniereMesure);
+    // Si on n'a jamais reçu de données
+    if (!derniereMesure) {
+        return res.json({ error: "Aucune mesure", stale: true });
+    }
+
+    // NOUVEAU : On vérifie si la dernière donnée date de plus de 10 secondes (10000 ms)
+    const tempsEcoule = Date.now() - derniereHeureReception;
+    const estObsolete = tempsEcoule > 10000; 
+
+    res.json({
+        ...derniereMesure,
+        stale: estObsolete // On ajoute un drapeau "stale" (périmé)
+    });
 });
 
 const PORT = process.env.PORT || 3000;
