@@ -10,32 +10,61 @@ app.use(express.static(path.join(__dirname, '../web')));
 let derniereMesure = null; 
 let derniereHeureReception = 0;
 
+// On crée des tableaux pour le filtrage côté serveur (Moving Average)
+const TAILLE_MOYENNE = 5; // On peut se le permettre, on a de la RAM !
+let histVentilo = [];
+let histLampe = [];
+
+function calculerMoyenne(tableau) {
+    if (tableau.length === 0) return 0;
+    const somme = tableau.reduce((a, b) => a + b, 0);
+    return somme / tableau.length;
+}
+
 app.post('/api/measurements', (req, res) => {
     try {
+        // On reçoit : "1024,450,22.5" ou "1024,450,-999.0"
         const parts = req.body.split(',');
-        const courant = parseFloat(parts[0]);
-        const lumiere = parseInt(parts[1]);
-        const temperatureBrute = parts[2];
+        const adcVentilo = parseInt(parts[0]);
+        const adcLampe = parseInt(parts[1]);
+        const tempBrute = parseFloat(parts[2]);
 
-        // Gestion de l'état du climatiseur
+        // --- A. FILTRAGE (Moyenne mobile côté serveur) ---
+        histVentilo.push(adcVentilo);
+        if (histVentilo.length > TAILLE_MOYENNE) histVentilo.shift();
+        
+        histLampe.push(adcLampe);
+        if (histLampe.length > TAILLE_MOYENNE) histLampe.shift();
+
+        const moyVentilo = calculerMoyenne(histVentilo);
+        const moyLampe = calculerMoyenne(histLampe);
+
+        // --- B. CONVERSIONS ---
+        const courantAmperes = (moyVentilo / 4095.0) * 2.0;
+
+        // --- C. DÉTERMINATION DES ÉTATS ---
+        const etatVentilo = courantAmperes > 0.5 ? "ON" : "OFF";
+        const etatLampe = moyLampe < 600 ? "ON" : "OFF";
+        
         let etatClim = "OFF";
-        let valeurTemp = parseFloat(temperatureBrute);
+        let valeurTemp = tempBrute;
 
-        if (temperatureBrute === "ERR" || isNaN(valeurTemp) || valeurTemp <= -100) {
-            etatClim = "INCONNU"; // Capteur défaillant
+        if (tempBrute <= -100) {
+            etatClim = "INCONNU";
             valeurTemp = null;
-        } else if (valeurTemp < 18.0) {
+        } else if (tempBrute < 18.0) {
             etatClim = "COOLING_DETECTED";
         }
 
+        // --- D. CRÉATION DU JSON ---
         derniereMesure = {
             deviceId: "esp32-salle-1",
             roomId: "salle-1",
             ts: Date.now(),
             connection: "online",
             measurements: [
-                { equipmentId: "ventilateur-1", type: "current", value: courant, unit: "A", state: courant > 0.5 ? "ON" : "OFF" },
-                { equipmentId: "lampe-1", type: "light", value: lumiere, unit: "lux", state: lumiere < 600 ? "ON" : "OFF" },
+                { equipmentId: "ventilateur-1", type: "current", value: courantAmperes.toFixed(2), unit: "A", state: etatVentilo },
+                { equipmentId: "lampe-1", type: "light", value: Math.round(moyLampe), unit: "lux", state: etatLampe },
                 { equipmentId: "climatiseur-1", type: "temperature", value: valeurTemp, unit: "°C", state: etatClim }
             ]
         };
@@ -48,21 +77,13 @@ app.post('/api/measurements', (req, res) => {
 });
 
 app.get('/api/latest', (req, res) => {
-    if (!derniereMesure) {
-        return res.json({ error: "Aucune mesure", stale: true });
-    }
+    if (!derniereMesure) return res.json({ error: "Aucune mesure", stale: true });
 
-    // Délai de 30 secondes avant de considérer que c'est périmé
     const tempsEcoule = Date.now() - derniereHeureReception;
     const estObsolete = tempsEcoule > 30000; 
 
-    res.json({
-        ...derniereMesure,
-        stale: estObsolete
-    });
+    res.json({ ...derniereMesure, stale: estObsolete });
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-    console.log(`Serveur démarré sur le port ${PORT}`);
-});
+app.listen(PORT, () => console.log(`Serveur démarré sur le port ${PORT}`));
