@@ -23,9 +23,9 @@
       "type": "wokwi-ds18b20",
       "id": "temp1",
       "top": 80.98,
-      "left": 113.23,
+      "left": 122.83,
       "rotate": 90,
-      "attrs": { "temperature": "28" }
+      "attrs": { "temperature": "41.6" }
     },
     {
       "type": "wokwi-potentiometer",
@@ -119,7 +119,9 @@
     [ "r1:2", "bb1:21t.c", "#8f4814", [ "h0" ] ],
     [ "esp:15", "bb1:22t.a", "orange", [ "v0" ] ],
     [ "esp:GND.1", "bb1:tn.1", "black", [ "h0" ] ],
-    [ "ldr1:AO", "esp:35", "blue", [ "h0" ] ],
+    [ "temp1:GND", "bb1:23t.e", "", [ "$bb" ] ],
+    [ "temp1:DQ", "bb1:22t.e", "", [ "$bb" ] ],
+    [ "temp1:VCC", "bb1:21t.e", "", [ "$bb" ] ],
     [ "led1:A", "bb1:35b.j", "", [ "$bb" ] ],
     [ "led1:C", "bb1:36b.j", "", [ "$bb" ] ],
     [ "led2:A", "bb1:27b.j", "", [ "$bb" ] ],
@@ -134,13 +136,11 @@
     [ "r4:2", "bb1:35b.g", "", [ "$bb" ] ],
     [ "r1:1", "bb1:25b.j", "", [ "$bb" ] ],
     [ "r1:2", "bb1:19b.j", "", [ "$bb" ] ],
+    [ "ldr1:AO", "esp:35", "blue", [ "h0" ] ],
     [ "ldr1:VCC", "bb1:12t.e", "", [ "$bb" ] ],
     [ "ldr1:GND", "bb1:13t.e", "", [ "$bb" ] ],
     [ "ldr1:DO", "bb1:14t.e", "", [ "$bb" ] ],
-    [ "ldr1:AO", "bb1:15t.e", "", [ "$bb" ] ],
-    [ "temp1:GND", "bb1:23t.d", "", [ "$bb" ] ],
-    [ "temp1:DQ", "bb1:22t.d", "", [ "$bb" ] ],
-    [ "temp1:VCC", "bb1:21t.d", "", [ "$bb" ] ]
+    [ "ldr1:AO", "bb1:15t.e", "", [ "$bb" ] ]
   ],
   "dependencies": {}
 }

@@ -1,19 +1,44 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+  <!-- Métadonnées et encodage UTF-8 standard -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>SmartOffice — Chargement</title>
+  <title>SmartOffice — Chargement & Initialisation</title>
+  
+  <!-- Feuille de styles globale (inclut les styles du splash screen et du dashboard) -->
   <link rel="stylesheet" href="style.css" />
 </head>
+
+<!-- 
+  =============================================================================
+  PAGE 1 : ÉCRAN D'ACCUEIL ET DE CHARGEMENT (SPLASH SCREEN)
+  =============================================================================
+  RÔLE ET UTILITÉ TECHNIQUE :
+  Cette page sert d'intermédiaire pour absorber le temps de démarrage à froid 
+  ("Cold Start") du serveur backend hébergé sur l'offre gratuite de Render.
+  
+  FONCTIONNEMENT :
+  1. Dès le chargement, le script 'app.js' détecte la classe 'splash-body'.
+  2. Il émet un premier appel asynchrone (fetch) vers '/api/latest' pour réveiller le serveur.
+  3. Il affiche un retour visuel animé et informatif à l'utilisateur.
+  4. Dès que la temporisation d'initialisation se termine, l'utilisateur est redirigé
+     automatiquement vers le tableau de bord de supervision ('dashboard.html').
+  =============================================================================
+-->
 <body class="splash-body">
   <div class="splash-container">
-    <!-- Ton logo PNG ici -->
-    <img src="assets/logo.png" alt="Logo SmartOffice" class="splash-logo">
+    <!-- Logo officiel SmartOffice avec animation de pulsation CSS (pulse) -->
+    <img src="assets/logo.png" alt="Logo SmartOffice" class="splash-logo" />
     
+    <!-- Titre principal de la solution -->
     <h1>Smart Office</h1>
+    
+    <!-- Message textuel dynamique mis à jour en JavaScript par app.js -->
     <p id="loading-text">Initialisation du système...</p>
   </div>
+
+  <!-- Script d'orchestration JavaScript (gère à la fois le splash screen et le dashboard) -->
   <script src="app.js"></script>
 </body>
 </html>

@@ -1,120 +1,279 @@
+/**
+ * ============================================================================
+ * PROJET SMARTOFFICE - FEUILLE DE STYLES CSS (STYLE.CSS)
+ * ============================================================================
+ * 
+ * DESCRIPTION :
+ * Feuille de styles globale pour l'interface web de SmartOffice.
+ * Elle structure et met en forme à la fois :
+ * 1. La page d'accueil et d'attente (Splash screen / index.html).
+ * 2. Le tableau de bord responsive de supervision (dashboard.html).
+ * 
+ * CHARTE GRAPHIQUE & CODE COULEUR :
+ * - Vert (#1e9e5a)    : Équipement actif (ON) / Système en ligne.
+ * - Gris (#7a7a7a)    : Équipement à l'arrêt (OFF).
+ * - Bleu (#0284c7)    : Climatisation active (COOLING_DETECTED).
+ * - Jaune (#c98a00)   : État incertain ou anomalie capteur (INCONNU).
+ * - Rouge (#ef4444)   : Déconnexion serveur / Système hors ligne.
+ * - Fond Sombre (#0f172a) : En-tête et pied de page d'alertes.
+ * ============================================================================
+ */
+
+/* ============================================================================
+   1. VARIABLES CSS GLOBALES (CUSTOM PROPERTIES)
+   ============================================================================ */
 :root {
-  --on: #1e9e5a;
-  --off: #7a7a7a;
-  --cooling: #0284c7;
-  --unknown: #c98a00;
-  --bg: #f5f7fa;
-  --dark: #0f172a; /* Le bleu foncé de Figma */
+  --on: #1e9e5a;         /* Vert pour l'état ON */
+  --off: #7a7a7a;        /* Gris pour l'état OFF */
+  --cooling: #0284c7;    /* Bleu pour l'état COOLING_DETECTED */
+  --unknown: #c98a00;    /* Jaune/Orange pour l'état INCONNU */
+  --offline: #ef4444;    /* Rouge pour la déconnexion / panne */
+  --bg: #f5f7fa;         /* Fond gris très clair pour le confort visuel */
+  --dark: #0f172a;       /* Bleu marine profond pour les blocs structurants */
+  --border-light: #e2e8f0; /* Gris clair pour les séparations discrètes */
 }
 
-* { box-sizing: border-box; }
-html, body { height: 100%;margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: #1d2330; }
+/* ============================================================================
+   2. RÉINITIALISATION ET RÈGLES TYPOGRAPHIQUES GÉNÉRALES
+   ============================================================================ */
+* {
+  box-sizing: border-box; /* Intègre padding et bordures dans les calculs de dimensions */
+}
 
-/* --- HEADER --- */
-header { 
-  padding: 1rem 2rem; 
-  background: var(--dark); 
-  color: #fff; 
-  display: flex; 
-  justify-content: space-between; /* Écarte le titre à gauche et le statut à droite */
+html, body {
+  height: 100%;
+  margin: 0;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--bg);
+  color: #1d2330;
+}
+
+/* ============================================================================
+   3. EN-TÊTE PRINCIPAL DU TABLEAU DE BORD (HEADER)
+   ============================================================================ */
+header {
+  padding: 1rem 2rem;
+  background-color: var(--dark);
+  color: #ffffff;
+  display: flex;
+  justify-content: space-between; /* Écarte le logo/titre à gauche et le statut à droite */
   align-items: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
-.header-title { display: flex; align-items: center; gap: 10px; }
-.header-title .logo { font-size: 24px; }
-.header-title h1 { margin: 0; font-size: 1.3rem; }
 
-.header-status { text-align: right; }
-.header-status p { margin: 5px 0 0 0; font-size: 0.85rem; opacity: 0.8; }
-.status-global { display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-weight: bold; font-size: 0.95rem; }
+/* Titre et Logo dans le header */
+.header-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
 
-/* Le point vert/rouge du header */
-.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-.dot.online { background-color: var(--on); }
-.dot.offline { background-color: #ef4444; /* rouge */ }
+.header-logo {
+  width: 32px;
+  height: 32px;
+  object-fit: contain; /* Évite toute déformation du logo */
+}
 
-/* --- GRILLE DES CARTES --- */
+.header-title h1 {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* Bloc d'état et d'horodatage */
+.header-status {
+  text-align: right;
+}
+
+.header-status p {
+  margin: 4px 0 0 0;
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+.status-global {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+/* Pastille dynamique de connectivité du header */
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.dot.online {
+  background-color: var(--on);
+  box-shadow: 0 0 6px rgba(30, 158, 90, 0.6);
+}
+
+.dot.offline {
+  background-color: var(--offline);
+  box-shadow: 0 0 6px rgba(239, 68, 68, 0.6);
+}
+
+/* ============================================================================
+   4. GRILLE RESPONSIVE DES CARTES D'ÉQUIPEMENTS (#CARDS)
+   ============================================================================ */
 #cards {
   display: grid;
   gap: 1.5rem;
-  padding: 1.5rem;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  padding: 1.5rem 2rem 5rem 2rem; /* Marge inférieure de 5rem pour ne pas chevaucher la barre d'alerte */
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
 }
 
-/* --- LES CARTES --- */
+/* ============================================================================
+   5. COMPOSANT CARTE D'ÉQUIPEMENT (.CARD)
+   ============================================================================ */
 .card {
-  background: #fff;
-  border-radius: 15px; /* Plus arrondi comme sur Figma */
+  background-color: #ffffff;
+  border-radius: 14px;
   padding: 1.5rem;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
-  border: 1px solid #e2e8f0; /* Bordure grise fine tout autour */
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+  border: 1px solid var(--border-light);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.card h2 { margin: 0 0 1rem 0; font-size: 1.1rem; color: #1e293b; display: flex; align-items: center; gap: 8px; }
-.card .detail { color: #64748b; margin: 0 0 1rem 0; font-size: 0.95rem; }
-.card .val { font-weight: bold; color: #1e293b; }
-
-/* Le conteneur de l'état (Pastille + Texte) */
-.state-container { display: flex; align-items: center; gap: 8px; font-weight: bold; font-size: 0.95rem; }
-.state-dot { width: 12px; height: 12px; border-radius: 50%; background-color: var(--off); }
-
-/* --- COULEURS DES ÉTATS (Géré par le JS) --- */
-.card.on .state-dot { background-color: var(--on); }
-.card.on .state-text { color: var(--on); }
-
-.card.off .state-dot { background-color: var(--off); }
-.card.off .state-text { color: var(--off); }
-
-.card.cooling .state-dot { background-color: var(--cooling); }
-.card.cooling .state-text { color: var(--cooling); }
-
-.card.unknown .state-dot { background-color: var(--unknown); }
-.card.unknown .state-text { color: var(--unknown); }
-
-/* --- BARRE D'ALERTE EN BAS --- */
-.alert-bar {
-  background: var(--dark);
-  color: #fff;
-  padding: 1rem 2rem;
-  position: fixed;
-  bottom: 0;
-  width: 100%;
-  font-size: 0.95rem;
-}
-/* --- GESTION DES IMAGES PNG --- */
-
-/* Le logo dans le header du dashboard */
-.header-logo {
-  width: 32px;  /* Ajuste la taille selon ton logo */
-  height: 32px;
-  object-fit: contain; /* Empêche l'image d'être déformée */
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
 }
 
-/* Les icônes dans les cartes */
+.card h2 {
+  margin: 0 0 1rem 0;
+  font-size: 1.15rem;
+  color: #1e293b;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .card-icon {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   object-fit: contain;
 }
 
-/* Le logo géant de la page de chargement */
-.splash-logo {
-  width: 120px;
-  height: auto;
-  margin-bottom: 20px;
-  animation: pulse 2s infinite ease-in-out;
+.card .detail {
+  color: #64748b;
+  margin: 0 0 1.2rem 0;
+  font-size: 0.95rem;
 }
 
-/* (Le reste de ton CSS : .splash-body, .splash-container, .dot, .card, etc. reste identique) */
-/* --- SPLASH SCREEN (PAGE 1) --- */
-html, body {
-  height: 100%; /* Force la page à prendre toute la hauteur */
+.card .val {
+  font-weight: 700;
+  color: #0f172a;
 }
 
+/* Conteneur d'affichage de l'état (Pastille + Libellé textuel) */
+.state-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.state-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: var(--off);
+  transition: background-color 0.3s ease;
+}
+
+/* ============================================================================
+   6. DÉCLINAISONS DE COULEURS SELON L'ÉTAT (PILOTÉES PAR JAVASCRIPT)
+   ============================================================================ */
+
+/* État ON : Équipement en marche (Vert) */
+.card.on .state-dot { background-color: var(--on); }
+.card.on .state-text { color: var(--on); }
+
+/* État OFF : Équipement éteint (Gris) */
+.card.off .state-dot { background-color: var(--off); }
+.card.off .state-text { color: var(--off); }
+
+/* État COOLING_DETECTED : Refroidissement actif (Bleu) */
+.card.cooling .state-dot { background-color: var(--cooling); }
+.card.cooling .state-text { color: var(--cooling); }
+
+/* État INCONNU : Incertain ou capteur déconnecté (Jaune/Orange) */
+.card.unknown .state-dot { background-color: var(--unknown); }
+.card.unknown .state-text { color: var(--unknown); }
+
+/* ============================================================================
+   7. BARRE D'ALERTE FIXE EN BAS DE PAGE (.ALERT-BAR)
+   ============================================================================ */
+.alert-bar {
+  background-color: var(--dark);
+  color: #ffffff;
+  padding: 0.9rem 2rem;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  font-size: 0.95rem;
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.15);
+  z-index: 100;
+}
+
+/* ============================================================================
+   8. ÉCRAN DE CHARGEMENT / SPLASH SCREEN (index.html)
+   ============================================================================ */
 .splash-body {
   margin: 0;
   display: flex;
-  flex-direction: column; /* Aligne les éléments de haut en bas */
-  justify-content: center; /* Centre verticalement */
-  align-items: center;     /* Centre horizontalement */
-  background-color: #ffffff; 
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background-color: #ffffff;
+  text-align: center;
+}
+
+.splash-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.splash-logo {
+  width: 120px;
+  height: auto;
+  margin-bottom: 24px;
+  animation: pulse 2s infinite ease-in-out;
+}
+
+.splash-container h1 {
+  margin: 0 0 10px 0;
+  font-size: 2rem;
+  color: var(--dark);
+}
+
+.splash-container p {
+  color: #64748b;
+  font-size: 1rem;
+}
+
+/* Animation de respiration pour le logo sur l'écran d'accueil */
+@keyframes pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
 }
