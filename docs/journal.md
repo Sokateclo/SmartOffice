@@ -81,39 +81,46 @@ Format d'une entrée : **Objectifs** · **Réalisé** · **Décisions & Arbitrag
 
 - **Objectifs** : Améliorer l'expérience utilisateur, gérer les délais de réveil de Render et appliquer la politique de sécurité des données périmées.
 - **Réalisé** :
-  - **Conception du Splash Screen (`web/index.html`)** : Écran d'accueil élégant avec logo pulsant qui émet une requête d'éveil vers l'API et redirige automatiquement vers le tableau de bord une fois l'initialisation achevée.
+  - **Conception du Splash Screen (`web/index.html`)** : Écran d'accueil avec logo pulsant qui émet une requête d'éveil vers l'API et redirige automatiquement vers le tableau de bord une fois l'initialisation achevée.
   - **Refonte du Dashboard (`web/dashboard.html`)** : Interface moderne alignée sur les maquettes Figma avec typographie soignée, cartes d'équipements modulaires, pastilles de couleur et icônes PNG dédiées.
   - **Gestion de l'obsolescence (*Stale Policy*)** : Si aucune donnée n'est reçue pendant plus de 30 secondes, le serveur l'indique (`stale: true`) et le frontend bascule les cartes à l'état `INCONNU` avec une pastille rouge.
-  - **Surveillance matérielle en direct** : Ajout d'une barre d'alerte en pied de page affichant un avertissement critique si la sonde DS18B20 est déconnectée (`tempBrute = -999.0` $\rightarrow$ état `INCONNU`).
-  - **Création de la route `/api/health`** : Point d'entrée pour les robots de monitoring (UptimeRobot) pour maintenir le conteneur cloud actif.
+  - **Surveillance matérielle en direct** : Ajout d'une barre d'alerte en pied de page affichant un avertissement critique si un capteur est déconnecté.
+  - **Création de la route `/api/health`** : Point d'entrée pour les robots de supervision (UptimeRobot) pour maintenir le conteneur cloud actif.
 - **Décisions** :
   - **Décision D10** : Architecture bi-page (Splash + Dashboard) pour absorber le démarrage à froid de l'infrastructure cloud sans pénaliser l'utilisateur.
   - **Décision D11** : Règle de sécurité : un équipement hors ligne n'est jamais considéré comme éteint.
 - **Blocages & Résolutions** :
   - *Problème* : Lors des périodes d'inactivité, Render met le service en veille, provoquant un temps de réponse initial de 30 à 45 secondes.
   - *Résolution* : Le splash screen informe visuellement l'utilisateur pendant que le ping réseau réveille l'instance en arrière-plan.
-- **Prochaines étapes** : Réaliser une passe complète de consolidation et de documentation du code source.
+- **Prochaines étapes** : Préparer la transition vers le matériel réel et fiabiliser la détection.
 - **Preuves** : Tests de simulation de coupure validant le basculement automatique des cartes en `INCONNU` après 30 secondes.
 
 ---
 
-## Mercredi 18 novembre 2026 — Consolidation Globale du Code & Documentation Exhaustive
+## Lundi 23 novembre 2026 — Correction Détection Courant RMS, Parsing Tolérant & Rigueur Métrologique
 
-- **Objectifs** : Atteindre un niveau d'excellence irréprochable sur l'ensemble de la documentation et commenter pédagogiquement chaque ligne du code source.
+- **Objectifs** : Résoudre le faux positif critique de détection de courant sur matériel réel, fiabiliser la gestion d'erreur serveur ("ERR"), corriger les unités physiques et documenter les limites de sécurité.
 - **Réalisé** :
-  - **Documentation du projet** :
-    - Réécriture complète de `README.md` servant de portail de référence pour le projet.
-    - Mise à niveau exhaustive de `docs/architecture.md` (détail des 4 couches, tableau des broches, diagramme de séquence Mermaid).
-    - Mise à jour de `docs/data-schema.md` spécifiant à la fois la trame amont CSV et le contrat aval JSON.
-    - Consolidation du registre d'ingénierie `docs/decisions.md` (11 décisions documentées avec justifications).
-    - Rédaction du guide backend complet dans `server/README.md`.
-  - **Commentage exhaustif du code source** :
-    - `simulation/wokwi/sketch.ino` : Documentation pédagogique approfondie (C++/Arduino), détaillant les contraintes matérielles, le mode asynchrone OneWire, le cadencement non-bloquant et l'optimisation mémoire `snprintf`.
-    - `server/index.js` : Documentation structurée de chaque middleware, de l'algorithme de moyenne mobile en RAM, des règles d'évaluation d'état et des routes REST.
-    - `web/app.js` : Documentation complète de la logique biface (Splash screen vs Dashboard), du polling 1 s, de la gestion des données périmées et des alertes capteurs.
-    - `web/index.html` & `web/dashboard.html` : Commentage de la structure sémantique HTML et des liaisons avec le JavaScript.
-    - `web/style.css` : Structuration modulaire en 8 sections avec documentation des variables `:root` et des chartes de couleurs.
-- **Décisions** : Adoption d'un standard de documentation technique homogène, ultra-explicite et accessible à tous les mainteneurs du projet.
-- **Blocages & Résolutions** : —
-- **Prochaines étapes** : Démonstration finale et préparation du passage au matériel physique lors de la visite technique.
-- **Preuves** : Validation syntaxique globale (`node -c`), intégrité de l'arborescence et code prêt pour la production.
+  - **Calcul efficace RMS sur SCT-013 (`hardware/esp32/smartoffice_reel.ino`)** :
+    - Élimination de la lecture analogique instantanée brute qui lisait en permanence le point de repos à 1.65 V (~2048 ADC soit 1 A fictif).
+    - Implémentation de la fonction `mesurerCourantRMS_mA()` : échantillonnage sur 40 ms (2 périodes à 50 Hz), soustraction dynamique du point milieu DC, calcul RMS et application du ratio $2000:1$ avec charge $100\ \Omega$.
+    - Émission de la valeur efficace en mA (ex: 520 mA pour 0.52 A, 0 au repos).
+  - **Parsing tolérant aux fautes (`server/index.js`)** :
+    - Réécriture complète de l'ingestion `POST /api/measurements` : si un champ vaut `"ERR"` ou une sentinelle (`-999.0`), le serveur assigne `value: null` et `state: "INCONNU"` pour le composant concerné et valide la trame en HTTP 201 Created.
+    - L'alerte "Capteur HS" se déclenche désormais fidèlement sur le tableau de bord web.
+    - Rejet HTTP 400 strictement conservé pour les trames corrompues (< 3 champs).
+  - **Correction métrologique de l'unité de la LDR** :
+    - Remplacement de l'unité abusive `"lux"` par `"ADC"` dans le serveur, le schéma de données et l'affichage web.
+  - **Assainissement des délais bloquants firmware** :
+    - Remplacement des `delay()` résiduels dans `connecterWiFi()` par une machine d'état asynchrone non-bloquante avec `millis()`.
+  - **Documentation et transparence académique** :
+    - Formalisation de la décision **D12** sur `client.setInsecure()` comme compromis de prototypage et rappel de la piste d'industrialisation (certificat racine X.509).
+    - Ajustement du rapport de stage (`docs/rapport-de-stage.md`) en étiquetant `[À MESURER]` les valeurs non mesurées physiquement et en rappelant que la validation a été opérée sous Wokwi.
+- **Décisions** :
+  - **Décision D12** : Documentation du compromis TLS `client.setInsecure()`.
+  - **Décision D13** : Calcul efficace RMS 40 ms pour le SCT-013.
+  - **Décision D14** : Adoption de l'unité standard `"ADC"` pour la photorésistance.
+- **Blocages & Résolutions** :
+  - *Problème* : L'envoi de `"ERR"` provoquait une erreur 400 ("Donnees numeriques corrompues") et bloquait la transmission.
+  - *Résolution* : Séparation stricte de la validation structurelle de la trame et de l'évaluation unitaire par capteur.
+- **Preuves** : Tests automatisés validés pour les payloads `"1024,450,22.5"`, `"ERR,450,22.5"` et `"1024,ERR,-999.0"`.

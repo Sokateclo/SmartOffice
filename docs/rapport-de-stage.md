@@ -163,26 +163,31 @@ In a context where energy efficiency and operational cost reduction have become 
 
 # CHAPITRE 3 : RÉSULTATS, TESTS ET VALIDATION EXPÉRIMENTALE
 
+> **Précision méthodologique importante :**  
+> L'ensemble des validations fonctionnelles et protocolaires présentées dans ce chapitre a été conduit avec succès sur l'environnement de **simulation virtuelle Wokwi** (avec un potentiomètre analogique modélisant la consommation du ventilateur à la place du transformateur de courant SCT-013). Les essais quantitatifs et campagnes de mesures définitives sur le banc physique réel restent à réaliser dès le raccordement in situ des composants.
+
 ### 3.1 Protocole Expérimental et Bancs d'Essai
-* Description de la plateforme de test en laboratoire.
-* Scénarios testés :
-  1. Démarrage et arrêt du ventilateur (variation de courant de 0 A à 0.45 A sur le SCT-013).
+* Description de la plateforme de test :
+  * Banc de simulation Wokwi (validation de l'algorithme, des seuils et de la pile Wi-Fi/HTTP).
+  * Banc d'essai physique en cours d'assemblage en laboratoire.
+* Scénarios testés en simulation :
+  1. Démarrage et arrêt du ventilateur (variation simulée sur l'entrée analogique [À MESURER sur SCT-013 réel]).
   2. Allumage et extinction de l'éclairage ambiant (suivi de la tension analogique LDR sur l'ADC1).
-  3. Refroidissement progressif de la sonde thermique (passage de 24°C à 15°C au flux d'air froid).
+  3. Refroidissement progressif de la sonde thermique (détection du seuil $< 18^\circ\text{C}$ [À MESURER au soufflage réel]).
   4. Coupure volontaire de la connexion Wi-Fi (test de détection du statut *Stale* après 30 s).
-  5. Déconnexion volontaire d'une sonde (génération de l'alerte "Capteur HS" sur le tableau de bord).
+  5. Déconnexion volontaire d'une sonde (émission de la sentinelle `"ERR"` / `-999.0` et déclenchement de l'alerte "Capteur HS" sur le tableau de bord).
 
 ### 3.2 Analyse des Résultats Obtenus
 * **Précision de la mesure de courant** :
-  * Comparaison des valeurs RMS relevées par le SCT-013 par rapport à un wattmètre de référence.
-  * [À REMPLIR : Insérer ici un graphique ou tableau comparatif des mesures].
+  * Comparaison des valeurs RMS calculées par le SCT-013 par rapport à un wattmètre de référence : [À MESURER sur matériel réel].
+  * [À REMPLIR : Insérer ici un graphique ou tableau comparatif des mesures réelles].
 * **Stabilité de la détection optique LDR via l'ADC1** :
-  * Discrimination nette entre pénombre et éclairage artificiel direct (écart moyen de plus de 1500 points ADC).
+  * Discrimination entre pénombre et éclairage direct : [À MESURER sur banc réel] (comportement qualitatif validé sous Wokwi avec seuil $< 600$).
 * **Temps de réaction et latence globale** :
-  * Latence locale d'allumage des LEDs : $< 1\text{ ms}$ (temps réel strict).
-  * Latence de mise à jour du tableau de bord web : entre 1 et 2 secondes.
+  * Latence locale d'allumage des LEDs : [À MESURER à l'oscilloscope sur matériel réel] (réaction immédiate non-bloquante observée en simulation).
+  * Latence de mise à jour du tableau de bord web : entre 1 et 2 secondes (conforme à la période de polling de 1000 ms).
 * **Fiabilité de la politique de sécurité** :
-  * Validation du basculement automatique des cartes à l'état `INCONNU` en cas de panne émetteur.
+  * Validation du basculement automatique des cartes à l'état `INCONNU` en cas de panne émetteur ou de perte réseau prolongée.
 
 ---
 
