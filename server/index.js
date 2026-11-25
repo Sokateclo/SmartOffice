@@ -4,24 +4,17 @@
  * ============================================================================
  * 
  * DESCRIPTION :
- * Point central de l'architecture logicielle SmartOffice.
+ * Point central de l'architecture logicielle SmartOffice (Version Démo 5 capteurs).
  * Ce serveur Express assure :
- * 1. La réception des télémesures brutes transmises par l'ESP32 en texte brut (CSV).
- * 2. Le parsing tolérant aux erreurs : chaque champ "ERR" ou sentinelle invalide (-999.0)
- *    est transformé en value: null et state: "INCONNU" pour l'équipement concerné,
- *    sans rejeter l'ensemble de la trame.
- * 3. Le lissage numérique des signaux par filtre à moyenne mobile (Moving Average).
- * 4. La conversion des grandeurs électriques et physiques (mA -> A, ADC, °C).
- * 5. La qualification métier des états des équipements (ON, OFF, COOLING_DETECTED, INCONNU).
- * 6. La distribution des données au format JSON normalisé pour le tableau de bord web.
- * 7. La surveillance de fraîcheur des données (détection du statut "stale" après 30 s).
- * 8. L'hébergement des fichiers statiques de l'application web frontend.
- * 
- * HÉBERGEMENT :
- * Conçu pour un déploiement PaaS (ex: Render) avec port dynamique (process.env.PORT).
- * 
- * Auteur  : Équipe SmartOffice
- * Version : 2.2 (Tolérance aux pannes, RMS Courant & Unités Standardisées)
+ * 1. La réception des télémesures CSV émises par l'ESP32 : "temp,ldr1,ldr2,ldr3,ldr4".
+ * 2. Le parsing tolérant aux erreurs : chaque champ "ERR" ou sentinelle (-127/-999)
+ *    est converti en value: null et state: "INCONNU" pour le capteur concerné.
+ * 3. Le lissage numérique par moyenne mobile glissante (5 échantillons) pour les 4 LDR.
+ * 4. La qualification métier des états :
+ *    - Température (DS18B20) : "ON" si entre 18.0°C et 25.0°C, sinon "OFF" (ou "INCONNU").
+ *    - Lumière (4x LDR directe) : "ON" si valeur ADC > 1500, sinon "OFF" (ou "INCONNU").
+ * 5. La distribution JSON sur GET /api/latest avec gestion de l'obsolescence (stale 30s).
+ * 6. L'hébergement statique de l'interface web (../web).
  * ============================================================================
  */
 
@@ -29,53 +22,33 @@ const express = require('express');
 const cors = require('cors');
 const path = require('path');
 
-// Initialisation de l'application Express
 const app = express();
 
 // ============================================================================
 // CONFIGURATION DES MIDDLEWARES
 // ============================================================================
-
-// Autorise les requêtes cross-origin (CORS) pour le développement et l'accès distant
 app.use(cors());
-
-// Middleware crucial : Traitement des corps de requêtes en texte brut ('text/plain')
-// C'est ici que sont décodées les trames CSV ultra-légères envoyées par l'ESP32
 app.use(express.text());
-
-// Service automatique des fichiers statiques du tableau de bord web (HTML, CSS, JS, Images)
-// Rend le dossier "../web" directement accessible à la racine de l'URL
 app.use(express.static(path.join(__dirname, '../web')));
 
 // ============================================================================
-// VARIABLES D'ÉTAT EN MÉMOIRE VIVE (RAM)
+// ÉTAT EN MÉMOIRE VIVE (RAM) & MOYENNES MOBILES
 // ============================================================================
-
-// Stocke la dernière trame formatée pour consultation immédiate par le frontend
 let derniereMesure = null;
-
-// Horodatage (epoch ms) de la dernière réception valide depuis le microcontrôleur
 let derniereHeureReception = 0;
-
-// Constante de caducité : Après 30 secondes sans trame, les données sont déclarées périmées ("stale")
 const DELAI_EXPIRATION_MS = 30000;
 
-// ============================================================================
-// FILTRE DE MOYENNE MOBILE CÔTÉ SERVEUR (MOVING AVERAGE)
-// ============================================================================
-const TAILLE_MOYENNE = 5; // Nombre d'échantillons conservés dans la fenêtre glissante
-let histVentilo = [];     // Historique glissant pour le courant efficace (mA)
-let histLampe = [];       // Historique glissant pour la photorésistance LDR (ADC)
+const TAILLE_MOYENNE = 5;
+const histLampes = [[], [], [], []]; // 4 tampons glissants pour ldr1..ldr4
 
 /**
- * Calcule la moyenne arithmétique d'un tableau de valeurs numériques.
- * 
- * @param {number[]} tableau - Liste des valeurs échantillonnées.
- * @returns {number} La moyenne calculée, ou 0 si le tableau est vide.
+ * Calcule la moyenne arithmétique d'un tableau de nombres.
+ * @param {number[]} tableau
+ * @returns {number}
  */
 function calculerMoyenne(tableau) {
     if (tableau.length === 0) return 0;
-    const somme = tableau.reduce((cumul, valeur) => cumul + valeur, 0);
+    const somme = tableau.reduce((acc, val) => acc + val, 0);
     return somme / tableau.length;
 }
 
@@ -84,140 +57,97 @@ function calculerMoyenne(tableau) {
 // ============================================================================
 
 /**
- * ----------------------------------------------------------------------------
- * 1. ENDPOINT D'INGESTION DES MESURES : POST /api/measurements
- * ----------------------------------------------------------------------------
- * Reçoit la trame CSV transmise par l'ESP32 toutes les secondes.
- * Format attendu : "courant,lampe,temperature" (ex: "1024,450,22.5" ou "ERR,450,22.5")
+ * 1. POST /api/measurements
+ * Format CSV attendu (5 valeurs) : "temp,ldr1,ldr2,ldr3,ldr4"
+ * Exemple : "22.5,3800,4100,3900,4200" ou "ERR,3800,4100,3900,4200"
  */
 app.post('/api/measurements', (req, res) => {
     try {
-        // Validation basique de la présence d'un corps de requête textuel
         if (!req.body || typeof req.body !== 'string') {
             return res.status(400).send("Corps de requete vide ou non textuel");
         }
 
-        // Découpage de la chaîne CSV à l'aide de la virgule comme séparateur
         const elements = req.body.trim().split(',');
-        if (elements.length < 3) {
-            return res.status(400).send("Nombre de parametres insuffisant (attendu: 3)");
+        if (elements.length < 5) {
+            return res.status(400).send("Format invalide : 5 valeurs attendues (temp,ldr1,ldr2,ldr3,ldr4)");
         }
 
-        const rawCourant = elements[0].trim();
-        const rawLampe   = elements[1].trim();
-        const rawTemp    = elements[2].trim();
-
-        // --------------------------------------------------------------------
-        // A. TRAITEMENT DU VENTILATEUR (COURANT EN MA -> A)
-        // --------------------------------------------------------------------
-        let valeurCourant = null;
-        let etatVentilo = "INCONNU";
-
-        if (rawCourant !== "ERR") {
-            const parsedCourant = parseFloat(rawCourant);
-            if (!isNaN(parsedCourant) && parsedCourant >= 0) {
-                // Ajout à l'historique uniquement si la valeur est valide
-                histVentilo.push(parsedCourant);
-                if (histVentilo.length > TAILLE_MOYENNE) histVentilo.shift();
-
-                const moyVentilo = calculerMoyenne(histVentilo);
-                // Le firmware réel envoie les mA RMS (ex: 500 mA pour 0.5 A, ou 1024 en test/Wokwi)
-                // Conversion en Ampères en divisant par 1000
-                const courantAmperes = moyVentilo / 1000.0;
-                valeurCourant = courantAmperes.toFixed(2);
-                etatVentilo = courantAmperes >= 0.5 ? "ON" : "OFF";
-            }
-        }
-
-        // --------------------------------------------------------------------
-        // B. TRAITEMENT DE LA LAMPE (LDR ANALOGIQUE - VALEUR BRUTE ADC)
-        // --------------------------------------------------------------------
-        let valeurLampe = null;
-        let etatLampe = "INCONNU";
-
-        if (rawLampe !== "ERR") {
-            const parsedLampe = parseInt(rawLampe, 10);
-            if (!isNaN(parsedLampe) && parsedLampe >= 0 && parsedLampe <= 4095) {
-                histLampe.push(parsedLampe);
-                if (histLampe.length > TAILLE_MOYENNE) histLampe.shift();
-
-                const moyLampe = calculerMoyenne(histLampe);
-                valeurLampe = Math.round(moyLampe);
-                // Option B (logique inversée) : ADC < 600 -> Lampe allumée
-                etatLampe = moyLampe < 600 ? "ON" : "OFF";
-            }
-        }
-
-        // --------------------------------------------------------------------
-        // C. TRAITEMENT DU CLIMATISEUR (SONDE DE TEMPÉRATURE DS18B20 EN °C)
-        // --------------------------------------------------------------------
+        // --- A. TRAITEMENT DE LA TEMPÉRATURE (DS18B20) ---
+        const rawTemp = elements[0].trim();
         let valeurTemp = null;
         let etatClim = "INCONNU";
 
         if (rawTemp !== "ERR") {
             const parsedTemp = parseFloat(rawTemp);
-            // Détection de validité : rejet des codes sentinelles d'erreur (-999.0 ou -127.0)
             if (!isNaN(parsedTemp) && parsedTemp > -100.0 && parsedTemp <= 125.0) {
                 valeurTemp = parseFloat(parsedTemp.toFixed(1));
-                etatClim = valeurTemp < 18.0 ? "COOLING_DETECTED" : "OFF";
+                etatClim = (valeurTemp >= 18.0 && valeurTemp <= 25.0) ? "ON" : "OFF";
             }
         }
 
-        // --------------------------------------------------------------------
-        // D. ASSEMBLAGE DU MODÈLE DE DONNÉES STANDARDISÉ
-        // --------------------------------------------------------------------
+        // --- B. TRAITEMENT DES 4 LDR (LOGIQUE DIRECTE : ADC > 1500 => ON) ---
+        const mesuresLampes = [];
+        for (let i = 0; i < 4; i++) {
+            const rawLdr = elements[i + 1].trim();
+            let valeurLdr = null;
+            let etatLdr = "INCONNU";
+
+            if (rawLdr !== "ERR") {
+                const parsedLdr = parseInt(rawLdr, 10);
+                if (!isNaN(parsedLdr) && parsedLdr >= 0 && parsedLdr <= 4095) {
+                    histLampes[i].push(parsedLdr);
+                    if (histLampes[i].length > TAILLE_MOYENNE) histLampes[i].shift();
+
+                    const moyLdr = calculerMoyenne(histLampes[i]);
+                    valeurLdr = Math.round(moyLdr);
+                    etatLdr = valeurLdr > 1500 ? "ON" : "OFF";
+                }
+            }
+
+            mesuresLampes.push({
+                equipmentId: `lampe-${i + 1}`,
+                type: "light",
+                value: valeurLdr,
+                unit: "ADC",
+                state: etatLdr,
+                confidence: valeurLdr !== null ? 0.90 : 0.0
+            });
+        }
+
+        // --- C. ASSEMBLAGE DE LA TRAME JSON ---
         const maintenant = Date.now();
+        const measurements = [
+            {
+                equipmentId: "climatiseur-1",
+                type: "temperature",
+                value: valeurTemp,
+                unit: "°C",
+                state: etatClim,
+                confidence: valeurTemp !== null ? 0.85 : 0.0
+            },
+            ...mesuresLampes
+        ];
+
         derniereMesure = {
             deviceId: "esp32-salle-1",
             roomId: "salle-1",
             ts: maintenant,
             connection: "online",
-            measurements: [
-                {
-                    equipmentId: "ventilateur-1",
-                    type: "current",
-                    value: valeurCourant,
-                    unit: "A",
-                    state: etatVentilo,
-                    confidence: valeurCourant !== null ? 0.85 : 0.0
-                },
-                {
-                    equipmentId: "lampe-1",
-                    type: "light",
-                    value: valeurLampe,
-                    unit: "ADC", // L'unité exacte d'une photorésistance est l'ADC (0..4095)
-                    state: etatLampe,
-                    confidence: valeurLampe !== null ? 0.90 : 0.0
-                },
-                {
-                    equipmentId: "climatiseur-1",
-                    type: "temperature",
-                    value: valeurTemp,
-                    unit: "°C",
-                    state: etatClim,
-                    confidence: valeurTemp !== null ? 0.80 : 0.0
-                }
-            ],
-            equipments: [
-                { id: "ventilateur-1", type: "current", state: etatVentilo, value: valeurCourant, unit: "A" },
-                { id: "lampe-1", type: "light", state: etatLampe, value: valeurLampe, unit: "ADC" },
-                { id: "climatiseur-1", type: "temperature", state: etatClim, value: valeurTemp, unit: "°C" }
-            ]
+            measurements
         };
 
         derniereHeureReception = maintenant;
         res.status(201).send("OK");
 
     } catch (error) {
-        console.error("[POST /api/measurements] Erreur inattendue :", error.message);
+        console.error("[POST /api/measurements] Erreur :", error.message);
         res.status(400).send("Format de trame invalide");
     }
 });
 
 /**
- * ----------------------------------------------------------------------------
- * 2. ENDPOINT DE CONSULTATION TEMPS RÉEL : GET /api/latest
- * ----------------------------------------------------------------------------
+ * 2. GET /api/latest
+ * Renvoie le dernier état mesuré avec le drapeau d'obsolescence (stale > 30 s).
  */
 app.get('/api/latest', (req, res) => {
     if (!derniereMesure) {
@@ -225,8 +155,7 @@ app.get('/api/latest', (req, res) => {
             message: "En attente de donnees de l'ESP32...",
             stale: true,
             connection: "waiting",
-            measurements: [],
-            equipments: []
+            measurements: []
         });
     }
 
@@ -241,9 +170,8 @@ app.get('/api/latest', (req, res) => {
 });
 
 /**
- * ----------------------------------------------------------------------------
- * 3. ROUTE DE SANTÉ / SUPERVISION : GET /api/health
- * ----------------------------------------------------------------------------
+ * 3. GET /api/health
+ * Sonde de supervision pour UptimeRobot / Render.
  */
 app.get('/api/health', (req, res) => {
     res.json({

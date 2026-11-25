@@ -61,7 +61,8 @@ const int LED_CLIM    = 27; // GPIO 27 : LED indicatrice d'état du climatiseur 
 // Ces seuils permettent aux LEDs de refléter l'état instantané directement sur le boîtier
 const int   SEUIL_COURANT_ON = 1000; // Seuil ADC (0..4095) : Au-delà, consommation significative détectée -> Ventilateur ON
 const int   SEUIL_LUMIERE_ON = 600;  // Seuil ADC LDR (0..4095) : Logique inversée du module (lumière forte = tension basse) -> Lampe ON
-const float SEUIL_TEMP_FROID = 18.0; // Seuil en °C : En dessous de 18°C à la grille de soufflage -> Froid actif (COOLING_DETECTED)
+const float SEUIL_TEMP_MIN = 18.0;   // Borne inférieure de la plage de confort (°C)
+const float SEUIL_TEMP_MAX = 25.0;   // Borne supérieure de la plage de confort (°C)
 
 // ============================================================================
 // INSTANCIATION DES OBJETS DU BUS ONEWIRE (DS18B20)
@@ -162,7 +163,8 @@ void loop() {
   // Les LEDs réagissent instantanément à chaque itération de la boucle (aucune latence)
   digitalWrite(LED_VENTILO, (adcVentilo > SEUIL_COURANT_ON) ? HIGH : LOW);
   digitalWrite(LED_LAMPE,   (adcLampe < SEUIL_LUMIERE_ON)   ? HIGH : LOW);
-  digitalWrite(LED_CLIM,    (tempBrute < SEUIL_TEMP_FROID)  ? HIGH : LOW);
+  bool climAllumee = (tempBrute >= SEUIL_TEMP_MIN && tempBrute <= SEUIL_TEMP_MAX);
+  digitalWrite(LED_CLIM, climAllumee ? HIGH : LOW);
 
   // --------------------------------------------------------------------------
   // ÉTAPE 3 : TRANSMISSION PÉRIODIQUE VERS LE CLOUD (TOUTES LES 1000 MS)

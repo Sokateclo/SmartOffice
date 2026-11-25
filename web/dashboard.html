@@ -1,96 +1,104 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <!-- Métadonnées et encodage UTF-8 standard -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>SmartOffice — Tableau de Bord de Supervision</title>
-  
-  <!-- Feuille de styles principale du tableau de bord -->
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
-  <!--
-    ===========================================================================
-    EN-TÊTE DE LA PAGE (HEADER)
-    ===========================================================================
-    Affiche l'identité visuelle du projet à gauche et les indicateurs globaux
-    de connectivité et d'horodatage à droite.
-    ===========================================================================
-  -->
+  <!-- EN-TÊTE -->
   <header>
-    <!-- Bloc Identité / Marque -->
     <div class="header-title">
       <img src="assets/logo.png" alt="Logo SmartOffice" class="header-logo" />
       <h1>Smart Office</h1>
     </div>
 
-    <!-- Bloc d'État Global de la Salle -->
     <div class="header-status">
-      <!-- Indicateur de connectivité globale (pastille dynamique + libellé textuel) -->
       <div class="status-global">
-        <!-- Pastille colorée : 'dot online' (vert) ou 'dot offline' (rouge) -->
         <span id="global-status" class="dot offline"></span>
         <span id="global-status-text">Hors ligne</span>
       </div>
-      <!-- Horodatage de la dernière trame valide reçue du serveur -->
       <p>Dernière mise à jour : <span id="lastUpdate">—</span></p>
     </div>
   </header>
 
-  <!--
-    ===========================================================================
-    GRILLE PRINCIPALE DES ÉQUIPEMENTS SUPERVISÉS (MAIN / CARDS)
-    ===========================================================================
-    Chaque équipement est matérialisé par une balise <article class="card">
-    identifiée par un attribut 'data-id' ciblé par le script 'app.js'.
-    ===========================================================================
-  -->
+  <!-- GRILLE DES ÉQUIPEMENTS SUPERVISÉS -->
   <main id="cards">
 
-    <!-- ----------------------------------------------------------------------
-         CARTE 1 : VENTILATEUR DE BUREAU (Supervision du courant électrique)
-         data-id="fan" -> Associé aux mesures de type "current"
-         ---------------------------------------------------------------------- -->
-    <article class="card" data-id="fan">
-      <h2>
-        <img src="assets/ventilateur.png" alt="Icône Ventilateur" class="card-icon" />
-        Ventilateur
-      </h2>
-      <p class="detail">Valeur mesurée : <span class="val">—</span></p>
-      <div class="state-container">
-        <span class="state-dot"></span>
-        <span class="state-text">INCONNU</span>
-      </div>
-    </article>
-
-    <!-- ----------------------------------------------------------------------
-         CARTE 2 : ÉCLAIRAGE / LAMPE LED (Supervision de la lumière ambiante)
-         data-id="light" -> Associé aux mesures de type "light"
-         ---------------------------------------------------------------------- -->
-    <article class="card" data-id="light">
-      <h2>
-        <img src="assets/lampe.png" alt="Icône Lampe" class="card-icon" />
-        Lampe LED
-      </h2>
-      <p class="detail">Valeur mesurée : <span class="val">—</span></p>
-      <div class="state-container">
-        <span class="state-dot"></span>
-        <span class="state-text">INCONNU</span>
-      </div>
-    </article>
-
-    <!-- ----------------------------------------------------------------------
-         CARTE 3 : CLIMATISEUR (Supervision thermique de soufflage)
-         data-id="temp" -> Associé aux mesures de type "temperature"
-         ---------------------------------------------------------------------- -->
+    <!-- 1. Climatiseur (DS18B20) -->
     <article class="card" data-id="temp">
       <h2>
         <img src="assets/clim.png" alt="Icône Climatiseur" class="card-icon" />
         Climatiseur
       </h2>
-      <p class="detail">Valeur mesurée : <span class="val">—</span></p>
+      <p class="detail">Température : <span class="val">—</span></p>
+      <div class="state-container">
+        <span class="state-dot"></span>
+        <span class="state-text">INCONNU</span>
+      </div>
+    </article>
+
+    <!-- 2. Éclairage Salle 1 (LDR 1) -->
+    <article class="card" data-id="light-1">
+      <h2>
+        <img src="assets/lampe.png" alt="Icône Éclairage" class="card-icon" />
+        Éclairage Salle 1
+      </h2>
+      <p class="detail">Luminosité : <span class="val">—</span></p>
+      <div class="state-container">
+        <span class="state-dot"></span>
+        <span class="state-text">INCONNU</span>
+      </div>
+    </article>
+
+    <!-- 3. Éclairage Salle 2 (LDR 2) -->
+    <article class="card" data-id="light-2">
+      <h2>
+        <img src="assets/lampe.png" alt="Icône Éclairage" class="card-icon" />
+        Éclairage Salle 2
+      </h2>
+      <p class="detail">Luminosité : <span class="val">—</span></p>
+      <div class="state-container">
+        <span class="state-dot"></span>
+        <span class="state-text">INCONNU</span>
+      </div>
+    </article>
+
+    <!-- 4. Éclairage Salle 3 (LDR 3) -->
+    <article class="card" data-id="light-3">
+      <h2>
+        <img src="assets/lampe.png" alt="Icône Éclairage" class="card-icon" />
+        Éclairage Salle 3
+      </h2>
+      <p class="detail">Luminosité : <span class="val">—</span></p>
+      <div class="state-container">
+        <span class="state-dot"></span>
+        <span class="state-text">INCONNU</span>
+      </div>
+    </article>
+
+    <!-- 5. Éclairage Salle 4 (LDR 4) -->
+    <article class="card" data-id="light-4">
+      <h2>
+        <img src="assets/lampe.png" alt="Icône Éclairage" class="card-icon" />
+        Éclairage Salle 4
+      </h2>
+      <p class="detail">Luminosité : <span class="val">—</span></p>
+      <div class="state-container">
+        <span class="state-dot"></span>
+        <span class="state-text">INCONNU</span>
+      </div>
+    </article>
+
+    <!-- 6. Consommation Bâtiment (Phase 2 : SCT-013 non câblé) -->
+    <article class="card unknown" data-id="power">
+      <h2>
+        <img src="assets/ventilateur.png" alt="Icône Consommation" class="card-icon" />
+        Consommation Bâtiment
+      </h2>
+      <p class="detail">Courant : <span class="val">Phase 2 (Non câblé)</span></p>
       <div class="state-container">
         <span class="state-dot"></span>
         <span class="state-text">INCONNU</span>
@@ -99,19 +107,11 @@
 
   </main>
 
-  <!--
-    ===========================================================================
-    BARRE D'ALERTE EN PIED DE PAGE (FOOTER)
-    ===========================================================================
-    Bandeau fixe alertant l'opérateur en cas d'anomalie critique sur le matériel
-    (ex: déconnexion de la sonde de température DS18B20).
-    ===========================================================================
-  -->
+  <!-- BARRE D'ALERTE EN PIED DE PAGE -->
   <footer class="alert-bar">
     ⚠️ Alertes : <span id="alert-text">Aucune alerte pour le moment.</span>
   </footer>
 
-  <!-- Chargement du contrôleur applicatif JavaScript -->
   <script src="app.js"></script>
 </body>
 </html>

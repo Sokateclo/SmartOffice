@@ -56,7 +56,8 @@ const int LED_CLIM    = 27; // GPIO 27 : LED indicatrice Climatiseur (Bleu = fro
 // ============================================================================
 const int   SEUIL_COURANT_ON_MA = 500;   // Seuil courant efficace : >= 500 mA (0.50 A) -> Ventilateur ON
 const int   SEUIL_LUMIERE_ON    = 600;   // Seuil ADC LDR : Logique inversée Option B (ADC < 600 = allumée)
-const float SEUIL_TEMP_FROID    = 18.0f; // Seuil en °C : En dessous de 18°C -> Climatiseur actif (froid)
+const float SEUIL_TEMP_MIN      = 18.0;  // Borne inférieure de la plage de confort (°C)
+const float SEUIL_TEMP_MAX      = 25.0;  // Borne supérieure de la plage de confort (°C)
 
 // ============================================================================
 // 4. INSTANCIATION DU CAPTEUR ONEWIRE (DS18B20)
@@ -284,8 +285,9 @@ void loop() {
   // Lampe : Allumée si lumière ambiante forte (Option B : logique inversée ADC < 600)
   digitalWrite(LED_LAMPE, (adcLampe < SEUIL_LUMIERE_ON) ? HIGH : LOW);
 
-  // Climatiseur : Allumé si soufflage de froid actif (< 18°C) et capteur valide
-  digitalWrite(LED_CLIM, (tempBrute > -50.0f && tempBrute < SEUIL_TEMP_FROID) ? HIGH : LOW);
+  // Climatiseur : Allumé si la température est dans la plage de confort (18°C - 25°C)
+  bool climAllumee = (tempBrute >= SEUIL_TEMP_MIN && tempBrute <= SEUIL_TEMP_MAX);
+  digitalWrite(LED_CLIM, climAllumee ? HIGH : LOW);
 
   // --------------------------------------------------------------------------
   // 3. ÉMISSION PÉRIODIQUE VERS LE CLOUD (CADENCÉE AVEC MILLIS)

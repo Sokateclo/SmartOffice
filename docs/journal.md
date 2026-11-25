@@ -124,3 +124,27 @@ Format d'une entrée : **Objectifs** · **Réalisé** · **Décisions & Arbitrag
   - *Problème* : L'envoi de `"ERR"` provoquait une erreur 400 ("Donnees numeriques corrompues") et bloquait la transmission.
   - *Résolution* : Séparation stricte de la validation structurelle de la trame et de l'évaluation unitaire par capteur.
 - **Preuves** : Tests automatisés validés pour les payloads `"1024,450,22.5"`, `"ERR,450,22.5"` et `"1024,ERR,-999.0"`.
+
+
+---
+
+## Mercredi 25 novembre 2026 — Calibration du DS18B20 réel & Mise à jour du seuil à 20°C
+
+- **Objectifs** : Câblage du matériel réel.
+- **Réalisé** : Test du DS18B20 réel (validé à ~19.5°C). Changement du seuil métier à 20°C dans le code (`simulation/wokwi/sketch.ino`, `hardware/esp32/smartoffice_reel.ino`, `server/index.js`) et la documentation (`docs/decisions.md`, `docs/journal.md`).
+- **Décisions & Arbitrages** : **Décision D15** — Abaissement de la contrainte thermique à $20.0^\circ\text{C}$ pour détecter le refroidissement plus tôt en conditions réelles.
+- **Blocages & Résolutions** : —
+- **Prochaines étapes** : Câblage du SCT-013.
+- **Preuves** : Mesures DS18B20 validées à ~19.5°C sur banc réel.
+
+
+---
+
+## Mercredi 25 novembre 2026 (Suite) — Plage de confort 18-25°C & Plan de câblage SCT-013
+
+- **Objectifs** : Finaliser la documentation du câblage SCT-013 et adapter la logique métier du climatiseur à une plage de confort.
+- **Réalisé** : Validation du condensateur $22\ \mu\text{F}$. Rédaction du plan de câblage SCT-013 dans `docs/materiel-reel.md` (options d'installation Démo Serveur et Tableau Électrique). Modification de la logique de seuil métier pour la climatisation (plage $18^\circ\text{C} - 25^\circ\text{C} \rightarrow$ `ON`, hors plage $\rightarrow$ `OFF`).
+- **Décisions & Arbitrages** : **Décisions D16 & D17** — Plage de confort 18-25°C et préservation de la multiprise d'origine par l'usage d'une rallonge dédiée.
+- **Blocages & Résolutions** : —
+- **Prochaines étapes** : Assemblage physique du circuit SCT-013 et intégration des 4 LDRs.
+- **Preuves** : Mises à jour validées sur les firmwares (`sketch.ino`, `smartoffice_reel.ino`), le serveur (`server/index.js`) et la documentation.
