@@ -1,10 +1,9 @@
 /**
  * ============================================================================
- * PROJET SMARTOFFICE - CONTRÔLEUR FRONTEND JAVASCRIPT (APP.JS)
+ * PROJET SMARTOFFICE - CONTRÔLEUR FRONTEND JAVASCRIPT (VERSION MVP)
  * ============================================================================
- * Gère le Splash Screen (index.html) et le Tableau de Bord (dashboard.html)
- * avec 5 capteurs actifs (Climatiseur DS18B20 + 4x Éclairage Salles 1 à 4)
- * et la carte "Consommation Bâtiment" maintenue en INCONNU pour la Phase 2.
+ * Gère le Splash Screen (index.html) et le Tableau de Bord simplifié (dashboard.html)
+ * affichant 2 cartes : "Température Salle" (DS18B20) et "Éclairage Salle" (LDR).
  * ============================================================================
  */
 
@@ -33,13 +32,13 @@ if (document.querySelector('.splash-body')) {
 }
 
 // ============================================================================
-// PARTIE 2 : TABLEAU DE BORD (dashboard.html)
+// PARTIE 2 : TABLEAU DE BORD MVP (dashboard.html)
 // ============================================================================
 if (document.getElementById('cards')) {
 
     /**
      * Met à jour une carte d'équipement dans le DOM.
-     * @param {string} id - Identifiant data-id de la carte
+     * @param {string} id - Identifiant data-id de la carte ('temp' ou 'light')
      * @param {string} state - État ('ON', 'OFF', 'INCONNU')
      * @param {string} valueText - Valeur formatée avec unité
      */
@@ -65,17 +64,8 @@ if (document.getElementById('cards')) {
         }
     }
 
-    // Correspondance entre equipmentId envoyé par le serveur et data-id HTML
-    const CARD_MAPPING = {
-        "climatiseur-1": { cardId: "temp",    label: "Sonde thermique (DS18B20)", defaultUnit: "°C" },
-        "lampe-1":       { cardId: "light-1", label: "Éclairage Salle 1 (LDR 1)", defaultUnit: "ADC" },
-        "lampe-2":       { cardId: "light-2", label: "Éclairage Salle 2 (LDR 2)", defaultUnit: "ADC" },
-        "lampe-3":       { cardId: "light-3", label: "Éclairage Salle 3 (LDR 3)", defaultUnit: "ADC" },
-        "lampe-4":       { cardId: "light-4", label: "Éclairage Salle 4 (LDR 4)", defaultUnit: "ADC" }
-    };
-
     /**
-     * Interroge GET /api/latest toutes les secondes et actualise l'interface.
+     * Interroge GET /api/latest toutes les secondes et actualise les 2 cartes.
      */
     async function fetchData() {
         const globalStatusDot = document.getElementById('global-status');
@@ -95,8 +85,8 @@ if (document.getElementById('cards')) {
                 if (globalStatusText) globalStatusText.innerText = 'Hors ligne (Données périmées)';
                 if (alertBannerText)  alertBannerText.innerText = "⚠️ Attention : Transmission ESP32 interrompue depuis plus de 30 secondes.";
 
-                Object.values(CARD_MAPPING).forEach(cfg => setCardData(cfg.cardId, 'INCONNU', '—'));
-                setCardData('power', 'INCONNU', 'Phase 2 (Non câblé)');
+                setCardData('temp',  'INCONNU', '—');
+                setCardData('light', 'INCONNU', '—');
                 return;
             }
 
@@ -108,19 +98,24 @@ if (document.getElementById('cards')) {
             const alertes = [];
 
             data.measurements.forEach(m => {
-                const mapping = CARD_MAPPING[m.equipmentId];
-                if (!mapping) return;
+                if (m.type === 'temperature') {
+                    if (m.state === 'INCONNU' || m.value === null) {
+                        setCardData('temp', 'INCONNU', 'Capteur HS');
+                        alertes.push("Sonde thermique (DS18B20) défaillante");
+                    } else {
+                        setCardData('temp', m.state, `${m.value} ${m.unit || '°C'}`);
+                    }
+                }
 
-                if (m.state === 'INCONNU' || m.value === null) {
-                    setCardData(mapping.cardId, 'INCONNU', 'Capteur HS');
-                    alertes.push(`${mapping.label} défaillant`);
-                } else {
-                    setCardData(mapping.cardId, m.state, `${m.value} ${m.unit || mapping.defaultUnit}`);
+                if (m.type === 'light') {
+                    if (m.state === 'INCONNU' || m.value === null) {
+                        setCardData('light', 'INCONNU', 'Capteur HS');
+                        alertes.push("Capteur de luminosité (LDR) défaillant");
+                    } else {
+                        setCardData('light', m.state, `${m.value} ${m.unit || 'ADC'}`);
+                    }
                 }
             });
-
-            // Carte Consommation Bâtiment maintenue en INCONNU tant que le SCT-013 n'est pas câblé
-            setCardData('power', 'INCONNU', 'Phase 2 (Non câblé)');
 
             if (alertBannerText) {
                 alertBannerText.innerText = alertes.length > 0

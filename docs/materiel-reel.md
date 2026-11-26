@@ -1,57 +1,23 @@
-# Guide de Câblage et Spécifications du Matériel Réel — SmartOffice
+# Guide de Câblage et Spécifications du Matériel Réel — SmartOffice (MVP)
 
-Ce document décrit l'intégration physique des capteurs sur la carte **ESP32 DevKit V1** pour le déploiement réel du système **SmartOffice**.
+Ce document décrit le câblage physique retenu pour la démonstration finale **MVP (1 pièce)** sur la carte **ESP32 DevKit V1**.
 
 ---
 
-## 1. Tableau d'Affectation des Broches (Pinout ESP32)
+## 1. Tableau d'Affectation des Broches (Pinout MVP)
 
 | Broche ESP32 | État | Composant Physique | Protocole / Interface | Description du Rôle |
 | :--- | :---: | :--- | :--- | :--- |
-| **GPIO 15** | ✅ Câblé | **Sonde DS18B20 (DQ)** | Bus 1-Wire numérique | Température de soufflage du climatiseur (Pull-up $4.7\text{ k}\Omega$) |
-| **GPIO 35** | ✅ Câblé | **LDR 1 (Éclairage Salle 1)** | Analogique (ADC1_CH7) | Pont diviseur : LDR côté 3.3 V, résistance $10\text{ k}\Omega$ côté GND |
-| **GPIO 32** | ✅ Câblé | **LDR 2 (Éclairage Salle 2)** | Analogique (ADC1_CH4) | Pont diviseur : LDR côté 3.3 V, résistance $10\text{ k}\Omega$ côté GND |
-| **GPIO 33** | ✅ Câblé | **LDR 3 (Éclairage Salle 3)** | Analogique (ADC1_CH5) | Pont diviseur : LDR côté 3.3 V, résistance $10\text{ k}\Omega$ côté GND |
-| **GPIO 36** | ✅ Câblé | **LDR 4 (Éclairage Salle 4)** | Analogique (ADC1_CH0) | Pont diviseur : LDR côté 3.3 V, résistance $10\text{ k}\Omega$ côté GND |
+| **GPIO 15** | ✅ Câblé | **Sonde DS18B20 (DQ)** | Bus 1-Wire numérique | Température de la pièce (Pull-up $4.7\text{ k}\Omega$ vers 3.3 V) |
+| **GPIO 35** | ✅ Câblé | **Photorésistance (LDR)** | Analogique (ADC1_CH7) | État de l'éclairage de la pièce (LDR côté 3.3 V, résistance $10\text{ k}\Omega$ au GND) |
 | **GPIO 25** | ✅ Câblé | **LED Température** | Sortie numérique | Indicateur local de confort thermique ($18^\circ\text{C} \le T \le 25^\circ\text{C}$) |
-| **GPIO 34** | ⏳ Phase 2 | **Pince SCT-013** | Analogique (ADC1_CH6) | **Consommation Bâtiment** — Non encore câblé (circuit à réaliser en Phase 2) |
 | **3V3 / GND** | ✅ Câblé | Rails d'alimentation | 3.3 V / Masse | Alimentation commune et référence 0 V |
 
 ---
 
-## 2. Câblage des 4 Photorésistances (LDR) Analogiques — Logique Directe
+## 2. Câblage de la Sonde de Température DS18B20 (GPIO 15)
 
-Les 4 salles d'éclairage sont supervisées par 4 photorésistances (LDR) raccordées sur les broches ADC1 (compatibles avec l'utilisation simultanée du Wi-Fi).
-
-### 2.1 Schéma de Câblage (identique pour GPIO 35, 32, 33 et 36)
-* **Patte 1 de la LDR (en haut)** $\rightarrow$ Reliée directement au rail **3.3 V**.
-* **Patte 2 de la LDR (en bas)** $\rightarrow$ Reliée simultanément :
-  1. À l'entrée analogique **GPIO 35, 32, 33 ou 36** de l'ESP32.
-  2. À une résistance de rappel de **$10\text{ k}\Omega$** dont l'autre extrémité va au **GND**.
-
-```
-          3.3V
-           │
-         [LDR]  (en haut)
-           │
-           ├─── GPIO 35 / 32 / 33 / 36 (ADC1 ESP32)
-           │
-        [10 kΩ] (en bas)
-           │
-          GND
-```
-
-### 2.2 Principe Physique et Seuil Validé
-Avec ce câblage, la **logique est directe** :
-* Plus la luminosité augmente, plus la résistance de la LDR diminue, et plus la tension mesurée par l'ESP32 monte vers $3.3\text{ V}$ ($\text{ADC} \approx 4000$).
-* Dans l'obscurité, la tension chute vers $0\text{ V}$ ($\text{ADC} \approx 0$).
-* **Seuil retenu côté serveur** : $\text{ADC} > 1500 \rightarrow \text{ON}$ (éclairé), sinon $\text{OFF}$.
-
----
-
-## 3. Câblage de la Sonde de Température DS18B20 (Bus OneWire)
-
-La sonde numérique étanche **DS18B20** mesure la température du climatiseur :
+La sonde numérique étanche **DS18B20** mesure la température ambiante ou au soufflage :
 
 * **Fil Rouge (VDD)** $\rightarrow$ `3V3` de l'ESP32
 * **Fil Noir (GND)** $\rightarrow$ `GND` commun
@@ -60,34 +26,42 @@ La sonde numérique étanche **DS18B20** mesure la température du climatiseur :
 
 ---
 
-## 4. Capteur de Courant SCT-013 (Consommation Bâtiment — Phase 2 à réaliser)
+## 3. Câblage de la Photorésistance (LDR) Unique (GPIO 35)
 
-> ⏳ **Statut actuel** : Pour la démonstration intermédiaire, le capteur **SCT-013 n'est pas encore câblé** pour des raisons matérielles. Le circuit d'adaptation sera réalisé directement sur plaque d'essai lors de la Phase 2 (la simulation sous outil CAO a été abandonnée). La spécification ci-dessous est conservée pour cette prochaine étape.
+L'éclairage de la salle est supervisé par une unique photorésistance (LDR) raccordée sur l'entrée analogique **GPIO 35 (ADC1_CH7)**, compatible avec le Wi-Fi :
 
-### 4.1 Principe Physique (Transformateur de Courant)
-La pince **SCT-013** mesure la **Consommation Bâtiment** globale par induction magnétique sans contact électrique avec le 230 V. Elle délivre un signal alternatif centré autour de 0 V, qu'il est indispensable de décaler dans la plage positive $0 \dots 3.3\text{ V}$ de l'ESP32.
-
-### 4.2 Schéma d'Adaptation Conservé pour la Phase 2
+* **Patte 1 de la LDR (en haut)** $\rightarrow$ Reliée directement au rail **3.3 V**.
+* **Patte 2 de la LDR (en bas)** $\rightarrow$ Reliée simultanément :
+  1. Au **GPIO 35** de l'ESP32.
+  2. À une résistance de **$10\text{ k}\Omega$** allant au **GND**.
 
 ```
-             3.3V (ESP32)
-                │
-               [R1: 10 kΩ]
-                │
-                ├───(+)─[C1: 22 µF]─── GND (Masse)
-                │
-                ├───[R_burden: 100 Ω / 33 Ω]───┐
-                │                              │
-      SCT-013 (Borne 1)              SCT-013 (Borne 2)
-                                               │
-                                               ▼
-                                        GPIO 34 (ADC1_CH6)
+          3.3V
+           │
+         [LDR]  (en haut)
+           │
+           ├─── GPIO 35 (ADC1_CH7)
+           │
+        [10 kΩ] (en bas)
+           │
+          GND
 ```
 
-* **Pont diviseur $R_1 = 10\text{ k}\Omega$ / $R_2 = 10\text{ k}\Omega$** : Génère le point milieu à $1.65\text{ V}$.
-* **Condensateur $C_1 = 22\ \mu\text{F}$** : Stabilise la référence à $1.65\text{ V}$.
-* **Résistance de charge (*Burden*) $100\ \Omega$ ou $33\ \Omega$** : Convertit le courant secondaire en tension mesurable.
+* **Logique directe** : Lumière forte $\rightarrow$ ADC haut ($\approx 4000$) ; obscurité $\rightarrow$ ADC bas ($\approx 0$).
+* **Seuil validé** : $\text{ADC} > 1500 \rightarrow \text{ON}$ (éclairé), sinon $\text{OFF}$.
 
-### 4.3 Options d'Installation Prévues
-* **Option 1 (Démo Serveur / Phase de test)** : Pince sur un câble d'alimentation dédié ou une rallonge sacrifiée (Phase isolée) afin de ne pas détériorer la multiprise d'origine de l'entreprise.
-* **Option 2 (Tableau Électrique)** : Pose par un électricien habilité sur le circuit général ou un départ spécifique.
+---
+
+## 4. Perspectives d'Extension (Hors Périmètre MVP)
+
+Pour des raisons de contraintes matérielles et de calendrier, les composants suivants sont retirés du démonstrateur final mais restent documentés comme **perspectives d'extension** :
+
+### 4.1 Extension Multi-Zones (3 LDR supplémentaires)
+L'ESP32 dispose d'autres canaux ADC1 compatibles Wi-Fi (**GPIO 32, GPIO 33, GPIO 36**) permettant de superviser jusqu'à 4 zones d'éclairage simultanément avec le même montage pont diviseur $10\text{ k}\Omega$.
+
+### 4.2 Extension Mesure de Courant : Pince SCT-013 (GPIO 34)
+La mesure de consommation électrique globale (**Consommation Bâtiment**) via une pince ampèremétrique non-invasive **SCT-013** sur **GPIO 34 (ADC1_CH6)** nécessitera la réalisation sur plaque d'essai du circuit d'adaptation suivant :
+* **Pont diviseur $10\text{ k}\Omega / 10\text{ k}\Omega$** pour centrer le signal alternatif autour d'une masse virtuelle à $1.65\text{ V}$.
+* **Condensateur de découplage $22\ \mu\text{F}$** entre le point milieu et le GND.
+* **Résistance de charge (*Burden*) $100\ \Omega$ ou $33\ \Omega$** aux bornes de la pince.
+* **Pose sécurisée** : Enserrer uniquement la Phase isolée sur un câble d'extension dédié (ou installation au tableau électrique par un électricien habilité).

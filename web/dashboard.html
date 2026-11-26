@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>SmartOffice — Tableau de Bord de Supervision</title>
+  <title>SmartOffice — Tableau de Bord MVP</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -24,14 +24,14 @@
     </div>
   </header>
 
-  <!-- GRILLE DES ÉQUIPEMENTS SUPERVISÉS -->
+  <!-- GRILLE DES ÉQUIPEMENTS SUPERVISÉS (MVP : 2 CARTES) -->
   <main id="cards">
 
-    <!-- 1. Climatiseur (DS18B20) -->
+    <!-- 1. Température Salle (DS18B20) -->
     <article class="card" data-id="temp">
       <h2>
-        <img src="assets/clim.png" alt="Icône Climatiseur" class="card-icon" />
-        Climatiseur
+        <img src="assets/clim.png" alt="Icône Température" class="card-icon" />
+        Température Salle
       </h2>
       <p class="detail">Température : <span class="val">—</span></p>
       <div class="state-container">
@@ -40,65 +40,13 @@
       </div>
     </article>
 
-    <!-- 2. Éclairage Salle 1 (LDR 1) -->
-    <article class="card" data-id="light-1">
+    <!-- 2. Éclairage Salle (1x LDR) -->
+    <article class="card" data-id="light">
       <h2>
         <img src="assets/lampe.png" alt="Icône Éclairage" class="card-icon" />
-        Éclairage Salle 1
+        Éclairage Salle
       </h2>
       <p class="detail">Luminosité : <span class="val">—</span></p>
-      <div class="state-container">
-        <span class="state-dot"></span>
-        <span class="state-text">INCONNU</span>
-      </div>
-    </article>
-
-    <!-- 3. Éclairage Salle 2 (LDR 2) -->
-    <article class="card" data-id="light-2">
-      <h2>
-        <img src="assets/lampe.png" alt="Icône Éclairage" class="card-icon" />
-        Éclairage Salle 2
-      </h2>
-      <p class="detail">Luminosité : <span class="val">—</span></p>
-      <div class="state-container">
-        <span class="state-dot"></span>
-        <span class="state-text">INCONNU</span>
-      </div>
-    </article>
-
-    <!-- 4. Éclairage Salle 3 (LDR 3) -->
-    <article class="card" data-id="light-3">
-      <h2>
-        <img src="assets/lampe.png" alt="Icône Éclairage" class="card-icon" />
-        Éclairage Salle 3
-      </h2>
-      <p class="detail">Luminosité : <span class="val">—</span></p>
-      <div class="state-container">
-        <span class="state-dot"></span>
-        <span class="state-text">INCONNU</span>
-      </div>
-    </article>
-
-    <!-- 5. Éclairage Salle 4 (LDR 4) -->
-    <article class="card" data-id="light-4">
-      <h2>
-        <img src="assets/lampe.png" alt="Icône Éclairage" class="card-icon" />
-        Éclairage Salle 4
-      </h2>
-      <p class="detail">Luminosité : <span class="val">—</span></p>
-      <div class="state-container">
-        <span class="state-dot"></span>
-        <span class="state-text">INCONNU</span>
-      </div>
-    </article>
-
-    <!-- 6. Consommation Bâtiment (Phase 2 : SCT-013 non câblé) -->
-    <article class="card unknown" data-id="power">
-      <h2>
-        <img src="assets/ventilateur.png" alt="Icône Consommation" class="card-icon" />
-        Consommation Bâtiment
-      </h2>
-      <p class="detail">Courant : <span class="val">Phase 2 (Non câblé)</span></p>
       <div class="state-container">
         <span class="state-dot"></span>
         <span class="state-text">INCONNU</span>
