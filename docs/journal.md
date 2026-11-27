@@ -148,3 +148,20 @@ Format d'une entrée : **Objectifs** · **Réalisé** · **Décisions & Arbitrag
 - **Blocages & Résolutions** : —
 - **Prochaines étapes** : Assemblage physique du circuit SCT-013 et intégration des 4 LDRs.
 - **Preuves** : Mises à jour validées sur les firmwares (`sketch.ino`, `smartoffice_reel.ino`), le serveur (`server/index.js`) et la documentation.
+
+
+---
+
+## Vendredi 27 novembre 2026 — Finalisation MVP, Alimentation 6V (VIN) & Seuil 29°C
+
+- **Objectifs** : Finaliser la version MVP de démonstration (1 salle, 2 capteurs, 2 LEDs) et rendre le dispositif portatif.
+- **Réalisé** :
+  - Validation du câblage physique définitif : DS18B20 sur `GPIO 15` (+ pull-up $4.7\text{ k}\Omega$), LDR unique sur `GPIO 35` (+ $10\text{ k}\Omega$), LED Température sur `GPIO 25`, LED Lumière sur `GPIO 26`.
+  - Passage à une alimentation portative autonome de **6V (4 piles de 1.5V branchées sur la broche VIN)**.
+  - Mise à jour de la logique métier dans `hardware/esp32/demo_mvp.ino` et `server/index.js` : température `ON` si $T \ge 29.0^\circ\text{C}$ (trop chaud) et lumière `ON` si $\text{ADC} > 1000$.
+  - Simplification du dashboard (`web/dashboard.html`, `web/app.js`, `web/style.css`) à 2 cartes (**Climatiseur** et **Éclairage**) avec ajout de la fenêtre modale **"À propos du projet"**.
+  - Mise à jour complète de `README.md`, `docs/materiel-reel.md`, `docs/decisions.md` et `docs/rapport-de-stage.md`.
+- **Décisions & Arbitrages** : **Décisions D21, D22 & D23** — Abandon définitif du capteur de courant et des LDR multiples, seuil d'alerte chaleur à $29.0^\circ\text{C}$, seuil LDR à $1000\text{ ADC}$ et alimentation 6V sur VIN.
+- **Blocages & Résolutions** : —
+- **Prochaines étapes** : Démonstration finale devant le jury / BFT GROUP.
+- **Preuves** : Tests API locaux validés avec les trames `"31.5,3800"`, `"24.0,500"` et `"ERR,1200"`.

@@ -1,15 +1,20 @@
 /**
  * ============================================================================
- * PROJET SMARTOFFICE — CODE DE DÉMONSTRATION MVP FINAL (1 PIÈCE)
+ * PROJET SMARTOFFICE — CODE DE DÉMONSTRATION MVP FINAL (1 SALLE)
  * ============================================================================
  * Fichier      : hardware/esp32/demo_mvp.ino
- * Description  : Microprogramme MVP ultra-simplifié pour la démonstration finale.
- *                Supervision d'une seule pièce avec 2 capteurs :
- *                - Température ambiante / soufflage : DS18B20 sur GPIO 15
- *                - État de l'éclairage : 1 Photorésistance (LDR) sur GPIO 35
- *                - LED locale d'état thermique sur GPIO 25 (ON si 18°C à 25°C)
+ * Périmètre    : 1 seule salle (Version MVP finale de démonstration)
+ * Alimentation : Dispositif portatif alimenté par source externe 6V (4 piles x 1.5V sur la broche VIN)
  * 
- * Format d'envoi HTTP POST (texte brut) : "temp,ldr" (ex: "24.5,3800" ou "ERR,200")
+ * Capteurs câblés :
+ *  - Température : Sonde numérique DS18B20 sur GPIO 15 (Bus OneWire + pull-up 4.7 kΩ)
+ *  - Lumière     : 1 Photorésistance (LDR) sur GPIO 35 (ADC1_CH7, logique directe)
+ * 
+ * Actionneurs locaux (2 LEDs) :
+ *  - GPIO 25 : LED Température (allumée si température >= 29.0 °C : trop chaud)
+ *  - GPIO 26 : LED Lumière (allumée si valeur ADC LDR > 1000 : pièce éclairée)
+ * 
+ * Format d'envoi HTTP POST (texte brut) : "temp,ldr" (ex: "31.5,3800")
  * ============================================================================
  */
 
@@ -31,15 +36,17 @@ const unsigned long INTERVALLE_ENVOI_MS = 1000;
 // ============================================================================
 // 2. AFFECTATION DES BROCHES (ESP32 DEVKIT)
 // ============================================================================
-const int PIN_DS18B20  = 15; // Sonde de température OneWire (+ pull-up 4.7 kΩ)
-const int PIN_LDR      = 35; // Photorésistance LDR (ADC1_CH7 : LDR sur 3.3V, 10 kΩ au GND)
-const int PIN_LED_TEMP = 25; // LED locale d'état température (confort 18°C - 25°C)
+const int PIN_DS18B20   = 15; // Sonde de température OneWire (+ pull-up 4.7 kΩ)
+const int PIN_LDR       = 35; // Photorésistance LDR (ADC1_CH7 : LDR sur 3.3V, 10 kΩ au GND)
+
+const int PIN_LED_TEMP  = 25; // LED locale Température (ON si >= 29.0 °C)
+const int PIN_LED_LIGHT = 26; // LED locale Lumière (ON si ADC > 1000)
 
 // ============================================================================
-// 3. SEUILS MÉTIER
+// 3. SEUILS MÉTIER VALIDÉS
 // ============================================================================
-const float SEUIL_TEMP_MIN = 18.0f; // Plage de confort min (°C)
-const float SEUIL_TEMP_MAX = 25.0f; // Plage de confort max (°C)
+const float SEUIL_TEMP_CHAUD = 29.0f; // Seuil d'alerte chaleur (°C) : >= 29.0°C -> ON
+const int   SEUIL_LUMIERE_ON = 1000;  // Seuil LDR directe (ADC) : > 1000 -> ON
 
 // ============================================================================
 // 4. BUS ONEWIRE (DS18B20) & VARIABLES TEMPORELLES
@@ -119,11 +126,13 @@ void setup() {
   delay(200);
 
   Serial.println("\n=======================================================");
-  Serial.println("  SMARTOFFICE — DÉMO MVP FINAL (DS18B20 + 1x LDR)");
+  Serial.println("  SMARTOFFICE — DÉMO MVP FINAL (1 SALLE, ALIM 6V VIN)");
   Serial.println("=======================================================");
 
   pinMode(PIN_LED_TEMP, OUTPUT);
+  pinMode(PIN_LED_LIGHT, OUTPUT);
   digitalWrite(PIN_LED_TEMP, LOW);
+  digitalWrite(PIN_LED_LIGHT, LOW);
 
   pinMode(PIN_LDR, INPUT);
   analogReadResolution(12); // Résolution 12 bits (0..4095)
@@ -131,8 +140,8 @@ void setup() {
   // Initialisation asynchrone du DS18B20
   capteurClim.begin();
   capteurClim.setWaitForConversion(false);
-  Serial.println("[DS18B20] Initialisé sur GPIO 15.");
-  Serial.println("[LDR]     Configurée sur GPIO 35 (logique directe : > 1500 = ON).");
+  Serial.println("[DS18B20] Initialisé sur GPIO 15 (seuil >= 29.0°C).");
+  Serial.println("[LDR]     Configurée sur GPIO 35 (seuil > 1000 ADC).");
 
   // Connexion initiale au Wi-Fi
   WiFi.mode(WIFI_STA);
@@ -156,16 +165,19 @@ void setup() {
 // 8. LOOP PRINCIPALE
 // ============================================================================
 void loop() {
-  // 1. Lecture de la LDR sur GPIO 35 (logique directe : lumière => ADC > 1500)
+  // 1. Lecture de la LDR sur GPIO 35 (logique directe : lumière => ADC > 1000)
   int adcLdr = analogRead(PIN_LDR);
 
   // 2. Lecture asynchrone du DS18B20 sur GPIO 15
   capteurClim.requestTemperatures();
   float tempBrute = capteurClim.getTempCByIndex(0);
 
-  // 3. LED locale de confort thermique (GPIO 25 : allumée entre 18°C et 25°C)
-  bool climAllumee = (tempBrute >= SEUIL_TEMP_MIN && tempBrute <= SEUIL_TEMP_MAX);
-  digitalWrite(PIN_LED_TEMP, climAllumee ? HIGH : LOW);
+  // 3. LEDs locales (Température sur GPIO 25, Lumière sur GPIO 26)
+  bool alerteChaleur = (tempBrute >= SEUIL_TEMP_CHAUD && tempBrute <= 125.0f);
+  digitalWrite(PIN_LED_TEMP, alerteChaleur ? HIGH : LOW);
+
+  bool lumiereAllumee = (adcLdr > SEUIL_LUMIERE_ON);
+  digitalWrite(PIN_LED_LIGHT, lumiereAllumee ? HIGH : LOW);
 
   // 4. Envoi périodique vers le serveur Render
   if (millis() - dernierEnvoiMs >= INTERVALLE_ENVOI_MS) {

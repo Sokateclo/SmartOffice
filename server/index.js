@@ -1,70 +1,184 @@
+/**
+ * ============================================================================
+ * PROJET SMARTOFFICE - SERVEUR BACKEND & API REST (VERSION MVP 1 SALLE)
+ * ============================================================================
+ * 
+ * DESCRIPTION :
+ * Serveur Express pour la démonstration MVP finale (1 salle, 2 capteurs) :
+ * 1. Reçoit la trame CSV compacte "temp,ldr" sur POST /api/measurements.
+ * 2. Gère les sentinelles d'erreur ("ERR" ou -127 / -999) -> INCONNU (value: null).
+ * 3. Applique un lissage par moyenne mobile (5 échantillons) sur la LDR.
+ * 4. Qualifie les états :
+ *    - climatiseur-1 (temperature) : ON si temp >= 29.0°C (trop chaud), OFF sinon, INCONNU si ERR.
+ *    - lampe-1 (light)             : ON si ADC > 1000, OFF sinon, INCONNU si ERR.
+ * 5. Expose GET /api/latest avec gestion du stale (> 30 s) et GET /api/health.
+ * ============================================================================
+ */
+
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
 
 const app = express();
+
+// ============================================================================
+// CONFIGURATION DES MIDDLEWARES
+// ============================================================================
 app.use(cors());
-app.use(express.text()); 
+app.use(express.text());
 app.use(express.static(path.join(__dirname, '../web')));
 
-let derniereMesure = null; 
+// ============================================================================
+// ÉTAT EN MÉMOIRE VIVE (RAM) & MOYENNE MOBILE
+// ============================================================================
+let derniereMesure = null;
 let derniereHeureReception = 0;
+const DELAI_EXPIRATION_MS = 30000;
 
+const TAILLE_MOYENNE = 5;
+const histLdr = [];
+
+/**
+ * Calcule la moyenne arithmétique d'un tableau de nombres.
+ * @param {number[]} tableau
+ * @returns {number}
+ */
+function calculerMoyenne(tableau) {
+    if (tableau.length === 0) return 0;
+    const somme = tableau.reduce((acc, val) => acc + val, 0);
+    return somme / tableau.length;
+}
+
+// ============================================================================
+// ROUTES DE L'API REST
+// ============================================================================
+
+/**
+ * 1. POST /api/measurements
+ * Format CSV attendu (2 valeurs) : "temp,ldr" (ex: "31.5,3800" ou "ERR,200")
+ */
 app.post('/api/measurements', (req, res) => {
     try {
-        const parts = req.body.split(',');
-        
-        // On attend 2 valeurs : temp,ldr
-        if (parts.length !== 2) {
-            console.log("Erreur: Reçu", parts.length, "valeurs au lieu de 2");
-            return res.status(400).send("Format invalide. Attendu: temp,ldr");
+        if (!req.body || typeof req.body !== 'string') {
+            return res.status(400).send("Corps de requete vide ou non textuel");
         }
 
-        const tempBrute = parseFloat(parts[0]);
-        const adcLdr = parseInt(parts[1]);
-
-        let etatClim = "OFF";
-        let valeurTemp = tempBrute;
-
-        if (isNaN(valeurTemp) || valeurTemp <= -100) {
-            etatClim = "INCONNU";
-            valeurTemp = null;
-        } else if (valeurTemp >= 18.0 && valeurTemp <= 25.0) {
-            etatClim = "ON";
+        const elements = req.body.trim().split(',');
+        if (elements.length < 2) {
+            return res.status(400).send("Format invalide : 2 valeurs attendues (temp,ldr)");
         }
 
-        const etatLampe = (adcLdr > 1500) ? "ON" : "OFF";
+        // --- A. TRAITEMENT DE LA TEMPÉRATURE (climatiseur-1 : ON si >= 29.0 °C) ---
+        const rawTemp = elements[0].trim();
+        let valeurTemp = null;
+        let etatClim = "INCONNU";
 
+        if (rawTemp !== "ERR") {
+            const parsedTemp = parseFloat(rawTemp);
+            if (!isNaN(parsedTemp) && parsedTemp > -100.0 && parsedTemp <= 125.0) {
+                valeurTemp = parseFloat(parsedTemp.toFixed(1));
+                etatClim = valeurTemp >= 29.0 ? "ON" : "OFF";
+            }
+        }
+
+        // --- B. TRAITEMENT DE LA LUMINOSITÉ (lampe-1 : ON si ADC > 1000) ---
+        const rawLdr = elements[1].trim();
+        let valeurLdr = null;
+        let etatLdr = "INCONNU";
+
+        if (rawLdr !== "ERR") {
+            const parsedLdr = parseInt(rawLdr, 10);
+            if (!isNaN(parsedLdr) && parsedLdr >= 0 && parsedLdr <= 4095) {
+                histLdr.push(parsedLdr);
+                if (histLdr.length > TAILLE_MOYENNE) histLdr.shift();
+
+                valeurLdr = Math.round(calculerMoyenne(histLdr));
+                etatLdr = valeurLdr > 1000 ? "ON" : "OFF";
+            }
+        }
+
+        // --- C. ASSEMBLAGE DE LA TRAME JSON ---
+        const maintenant = Date.now();
         derniereMesure = {
             deviceId: "esp32-salle-1",
             roomId: "salle-1",
-            ts: Date.now(),
+            ts: maintenant,
             connection: "online",
             measurements: [
-                { equipmentId: "climatiseur-1", type: "temperature", value: valeurTemp, unit: "°C", state: etatClim },
-                { equipmentId: "lampe-1", type: "light", value: adcLdr, unit: "ADC", state: etatLampe }
+                {
+                    equipmentId: "climatiseur-1",
+                    type: "temperature",
+                    value: valeurTemp,
+                    unit: "°C",
+                    state: etatClim,
+                    confidence: valeurTemp !== null ? 0.85 : 0.0
+                },
+                {
+                    equipmentId: "lampe-1",
+                    type: "light",
+                    value: valeurLdr,
+                    unit: "ADC",
+                    state: etatLdr,
+                    confidence: valeurLdr !== null ? 0.90 : 0.0
+                }
             ]
         };
-        
-        derniereHeureReception = Date.now(); 
+
+        derniereHeureReception = maintenant;
         res.status(201).send("OK");
+
     } catch (error) {
-        res.status(400).send("Format invalide");
+        console.error("[POST /api/measurements] Erreur :", error.message);
+        res.status(400).send("Format de trame invalide");
     }
 });
 
+/**
+ * 2. GET /api/latest
+ * Renvoie le dernier état mesuré avec gestion de l'obsolescence (stale > 30 s).
+ */
 app.get('/api/latest', (req, res) => {
     if (!derniereMesure) {
-        return res.json({ error: "Aucune mesure", stale: true });
+        return res.json({
+            message: "En attente de donnees de l'ESP32...",
+            stale: true,
+            connection: "waiting",
+            measurements: []
+        });
     }
 
     const tempsEcoule = Date.now() - derniereHeureReception;
-    const estObsolete = tempsEcoule > 30000; 
+    const estObsolete = tempsEcoule > DELAI_EXPIRATION_MS;
 
-    res.json({ ...derniereMesure, stale: estObsolete });
+    res.json({
+        ...derniereMesure,
+        stale: estObsolete,
+        connection: estObsolete ? "offline" : "online"
+    });
 });
 
+/**
+ * 3. GET /api/health
+ * Sonde de supervision pour UptimeRobot / Render.
+ */
+app.get('/api/health', (req, res) => {
+    res.json({
+        status: "up",
+        uptime: process.uptime(),
+        timestamp: Date.now(),
+        hasData: derniereMesure !== null,
+        lastDataAgeMs: derniereMesure ? (Date.now() - derniereHeureReception) : null
+    });
+});
+
+// ============================================================================
+// DÉMARRAGE DU SERVEUR
+// ============================================================================
 const PORT = process.env.PORT || 3000;
+
 app.listen(PORT, () => {
-    console.log(`Serveur démarré sur le port ${PORT}`);
+    console.log("==================================================");
+    console.log(`  Serveur SmartOffice MVP operationnel sur le port ${PORT}`);
+    console.log(`  Tableau de bord : http://localhost:${PORT}/dashboard.html`);
+    console.log("==================================================");
 });

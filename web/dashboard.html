@@ -21,17 +21,18 @@
         <span id="global-status-text">Hors ligne</span>
       </div>
       <p>Dernière mise à jour : <span id="lastUpdate">—</span></p>
+      <button id="about-btn" class="about-link" type="button">À propos du projet</button>
     </div>
   </header>
 
   <!-- GRILLE DES ÉQUIPEMENTS SUPERVISÉS (MVP : 2 CARTES) -->
   <main id="cards">
 
-    <!-- 1. Température Salle (DS18B20) -->
+    <!-- 1. Climatiseur (DS18B20) -->
     <article class="card" data-id="temp">
       <h2>
-        <img src="assets/clim.png" alt="Icône Température" class="card-icon" />
-        Température Salle
+        <img src="assets/clim.png" alt="Icône Climatiseur" class="card-icon" />
+        Climatiseur
       </h2>
       <p class="detail">Température : <span class="val">—</span></p>
       <div class="state-container">
@@ -40,11 +41,11 @@
       </div>
     </article>
 
-    <!-- 2. Éclairage Salle (1x LDR) -->
+    <!-- 2. Éclairage (1x LDR) -->
     <article class="card" data-id="light">
       <h2>
         <img src="assets/lampe.png" alt="Icône Éclairage" class="card-icon" />
-        Éclairage Salle
+        Éclairage
       </h2>
       <p class="detail">Luminosité : <span class="val">—</span></p>
       <div class="state-container">
@@ -54,6 +55,20 @@
     </article>
 
   </main>
+
+  <!-- FENÊTRE MODALE "À PROPOS" -->
+  <div id="about-modal" class="modal-overlay" aria-hidden="true" role="dialog" aria-labelledby="about-title">
+    <div class="modal-content">
+      <button id="about-close" class="modal-close" type="button" aria-label="Fermer">&times;</button>
+      <h2 id="about-title">À propos du projet SmartOffice</h2>
+      <p>
+        Ce projet a été conçu et développé par <strong>SONOUNAMETO Kafui Ted-Clovis</strong>, dans le cadre de son stage académique de 2ème année, sous la tutelle de l'entreprise <strong>BFT GROUP</strong>.
+      </p>
+      <p>
+        SmartOffice est un dispositif IoT portatif de supervision environnementale. Il permet de surveiller en temps réel la température d'une salle (pour s'assurer que la climatisation maintient une température adéquate) et l'état de l'éclairage. Les données sont transmises via Wi-Fi vers ce tableau de bord cloud.
+      </p>
+    </div>
+  </div>
 
   <!-- BARRE D'ALERTE EN PIED DE PAGE -->
   <footer class="alert-bar">

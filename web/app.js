@@ -2,8 +2,8 @@
  * ============================================================================
  * PROJET SMARTOFFICE - CONTRÔLEUR FRONTEND JAVASCRIPT (VERSION MVP)
  * ============================================================================
- * Gère le Splash Screen (index.html) et le Tableau de Bord simplifié (dashboard.html)
- * affichant 2 cartes : "Température Salle" (DS18B20) et "Éclairage Salle" (LDR).
+ * Gère le Splash Screen (index.html), le Tableau de Bord (dashboard.html)
+ * à 2 cartes (Climatiseur & Éclairage) et la modale "À propos".
  * ============================================================================
  */
 
@@ -36,6 +36,33 @@ if (document.querySelector('.splash-body')) {
 // ============================================================================
 if (document.getElementById('cards')) {
 
+    // --- GESTION DE LA MODALE "À PROPOS" ---
+    const aboutBtn = document.getElementById('about-btn');
+    const aboutModal = document.getElementById('about-modal');
+    const aboutClose = document.getElementById('about-close');
+
+    if (aboutBtn && aboutModal && aboutClose) {
+        const openModal = () => {
+            aboutModal.classList.add('open');
+            aboutModal.setAttribute('aria-hidden', 'false');
+        };
+        const closeModal = () => {
+            aboutModal.classList.remove('open');
+            aboutModal.setAttribute('aria-hidden', 'true');
+        };
+
+        aboutBtn.addEventListener('click', openModal);
+        aboutClose.addEventListener('click', closeModal);
+        aboutModal.addEventListener('click', (e) => {
+            if (e.target === aboutModal) closeModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && aboutModal.classList.contains('open')) {
+                closeModal();
+            }
+        });
+    }
+
     /**
      * Met à jour une carte d'équipement dans le DOM.
      * @param {string} id - Identifiant data-id de la carte ('temp' ou 'light')
@@ -57,8 +84,6 @@ if (document.getElementById('cards')) {
             card.classList.add('on');
         } else if (state === 'OFF') {
             card.classList.add('off');
-        } else if (state === 'COOLING_DETECTED') {
-            card.classList.add('cooling');
         } else {
             card.classList.add('unknown');
         }
