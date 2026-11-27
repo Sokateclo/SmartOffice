@@ -25,7 +25,7 @@
 │       Serveur Backend (Node.js)        │
 │  - Hébergement Cloud (Render)          │
 │  - Lissage Moyenne Mobile (5 éch.)     │
-│  - Seuils : >= 29.0°C / > 1000 ADC     │
+│  - Seuils : <= 29.0°C (ON) / > 1000 ADC │
 │  - Gestion péremption (Stale 30 s)     │
 └───────────────────┬────────────────────┘
                     │ HTTP GET /api/latest (JSON)
@@ -44,9 +44,9 @@
 | Broche GPIO | Rôle | Composant | Seuil / Logique Validée |
 | :--- | :--- | :--- | :--- |
 | **VIN / GND** | Alimentation externe | Boîtier **4 piles × 1.5V (6V)** | Régulé en interne à 3.3 V par l'ESP32 |
-| **GPIO 15** | Température | Sonde numérique **DS18B20** (+ pull-up $4.7\text{ k}\Omega$) | $T \ge 29.0^\circ\text{C} \rightarrow$ `ON` (trop chaud) ; $< 29.0^\circ\text{C} \rightarrow$ `OFF` ; erreur `-127` $\rightarrow$ `"ERR"` / `INCONNU` |
+| **GPIO 15** | Température | Sonde numérique **DS18B20** (+ pull-up $4.7\text{ k}\Omega$) | Le climatiseur est considéré en marche (`ON`) si la température de la salle est maintenue à $29^\circ\text{C}$ ou moins. Au-delà, une alerte de surchauffe est déclenchée (`OFF`). Erreur `-127` $\rightarrow$ `"ERR"` / `INCONNU`. |
 | **GPIO 35** | Luminosité | **1x Photorésistance LDR** (+ $10\text{ k}\Omega$ au GND) | Logique directe : $\text{ADC} > 1000 \rightarrow$ `ON` ; sinon `OFF` |
-| **GPIO 25** | LED Température | LED locale (+ $220\ \Omega$) | Allumée si $T \ge 29.0^\circ\text{C}$ |
+| **GPIO 25** | LED Température | LED locale (+ $220\ \Omega$) | Allumée si $T \le 29.0^\circ\text{C}$ (clim fonctionnelle) |
 | **GPIO 26** | LED Lumière | LED locale (+ $220\ \Omega$) | Allumée si $\text{ADC} > 1000$ |
 
 ---

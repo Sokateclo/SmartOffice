@@ -9,7 +9,7 @@
  * 2. Gère les sentinelles d'erreur ("ERR" ou -127 / -999) -> INCONNU (value: null).
  * 3. Applique un lissage par moyenne mobile (5 échantillons) sur la LDR.
  * 4. Qualifie les états :
- *    - climatiseur-1 (temperature) : ON si temp >= 29.0°C (trop chaud), OFF sinon, INCONNU si ERR.
+ *    - climatiseur-1 (temperature) : ON si temp <= 29.0°C (clim fonctionnelle), OFF si > 29.0°C, INCONNU si ERR.
  *    - lampe-1 (light)             : ON si ADC > 1000, OFF sinon, INCONNU si ERR.
  * 5. Expose GET /api/latest avec gestion du stale (> 30 s) et GET /api/health.
  * ============================================================================
@@ -68,7 +68,7 @@ app.post('/api/measurements', (req, res) => {
             return res.status(400).send("Format invalide : 2 valeurs attendues (temp,ldr)");
         }
 
-        // --- A. TRAITEMENT DE LA TEMPÉRATURE (climatiseur-1 : ON si >= 29.0 °C) ---
+        // --- A. TRAITEMENT DE LA TEMPÉRATURE (climatiseur-1 : ON si <= 29.0 °C) ---
         const rawTemp = elements[0].trim();
         let valeurTemp = null;
         let etatClim = "INCONNU";
@@ -77,7 +77,7 @@ app.post('/api/measurements', (req, res) => {
             const parsedTemp = parseFloat(rawTemp);
             if (!isNaN(parsedTemp) && parsedTemp > -100.0 && parsedTemp <= 125.0) {
                 valeurTemp = parseFloat(parsedTemp.toFixed(1));
-                etatClim = valeurTemp >= 29.0 ? "ON" : "OFF";
+                etatClim = valeurTemp <= 29.0 ? "ON" : "OFF";
             }
         }
 

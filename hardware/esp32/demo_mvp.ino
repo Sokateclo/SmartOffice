@@ -11,7 +11,7 @@
  *  - Lumière     : 1 Photorésistance (LDR) sur GPIO 35 (ADC1_CH7, logique directe)
  * 
  * Actionneurs locaux (2 LEDs) :
- *  - GPIO 25 : LED Température (allumée si température >= 29.0 °C : trop chaud)
+ *  - GPIO 25 : LED Température (ON si la température est maintenue sous 29°C : clim fonctionnelle)
  *  - GPIO 26 : LED Lumière (allumée si valeur ADC LDR > 1000 : pièce éclairée)
  * 
  * Format d'envoi HTTP POST (texte brut) : "temp,ldr" (ex: "31.5,3800")
@@ -39,13 +39,13 @@ const unsigned long INTERVALLE_ENVOI_MS = 1000;
 const int PIN_DS18B20   = 15; // Sonde de température OneWire (+ pull-up 4.7 kΩ)
 const int PIN_LDR       = 35; // Photorésistance LDR (ADC1_CH7 : LDR sur 3.3V, 10 kΩ au GND)
 
-const int PIN_LED_TEMP  = 25; // LED locale Température (ON si >= 29.0 °C)
+const int PIN_LED_TEMP  = 25; // LED locale Température (ON si <= 29.0 °C : clim fonctionnelle)
 const int PIN_LED_LIGHT = 26; // LED locale Lumière (ON si ADC > 1000)
 
 // ============================================================================
 // 3. SEUILS MÉTIER VALIDÉS
 // ============================================================================
-const float SEUIL_TEMP_CHAUD = 29.0f; // Seuil d'alerte chaleur (°C) : >= 29.0°C -> ON
+const float SEUIL_TEMP_MAX   = 29.0f; // ON si la température est maintenue sous 29°C (clim fonctionnelle)
 const int   SEUIL_LUMIERE_ON = 1000;  // Seuil LDR directe (ADC) : > 1000 -> ON
 
 // ============================================================================
@@ -140,7 +140,7 @@ void setup() {
   // Initialisation asynchrone du DS18B20
   capteurClim.begin();
   capteurClim.setWaitForConversion(false);
-  Serial.println("[DS18B20] Initialisé sur GPIO 15 (seuil >= 29.0°C).");
+  Serial.println("[DS18B20] Initialisé sur GPIO 15 (ON si <= 29.0°C).");
   Serial.println("[LDR]     Configurée sur GPIO 35 (seuil > 1000 ADC).");
 
   // Connexion initiale au Wi-Fi
@@ -173,8 +173,9 @@ void loop() {
   float tempBrute = capteurClim.getTempCByIndex(0);
 
   // 3. LEDs locales (Température sur GPIO 25, Lumière sur GPIO 26)
-  bool alerteChaleur = (tempBrute >= SEUIL_TEMP_CHAUD && tempBrute <= 125.0f);
-  digitalWrite(PIN_LED_TEMP, alerteChaleur ? HIGH : LOW);
+  // ON si la température est maintenue sous 29°C (clim fonctionnelle)
+  bool climAllumee = (tempBrute > -100.0f && tempBrute <= SEUIL_TEMP_MAX);
+  digitalWrite(PIN_LED_TEMP, climAllumee ? HIGH : LOW);
 
   bool lumiereAllumee = (adcLdr > SEUIL_LUMIERE_ON);
   digitalWrite(PIN_LED_LIGHT, lumiereAllumee ? HIGH : LOW);
