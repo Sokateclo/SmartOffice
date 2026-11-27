@@ -27,10 +27,10 @@ Ce document constitue le canevas directeur complet et structuré du rapport de s
 # RÉSUMÉ / ABSTRACT
 
 ### Résumé (Français)
-Dans un contexte où la sobriété énergétique et le confort thermique représentent des enjeux majeurs dans les bureaux tertiaires, les équipements laissés allumés ou les dérives thermiques constituent une problématique courante. Le projet **SmartOffice** répond à ce besoin par un dispositif IoT portatif de supervision environnementale pour une salle, alimenté de manière autonome par **6V (4 piles de 1.5V sur la broche VIN)**. Basé sur un microcontrôleur **ESP32**, il intègre une sonde thermique **DS18B20** (détection de chaleur anormale $\ge 29.0^\circ\text{C}$), une photorésistance **LDR** analogique (détection d'éclairage $> 1000\text{ ADC}$), deux LEDs locales de signalisation, un serveur **Node.js / Express** déployé sur Render et un tableau de bord web temps réel.
+Dans un contexte où la sobriété énergétique et le confort thermique représentent des enjeux majeurs dans les bureaux tertiaires, les équipements laissés allumés ou les dérives thermiques constituent une problématique courante. Le projet **SmartOffice** répond à ce besoin par un dispositif IoT portatif de supervision environnementale pour une salle, alimenté de manière autonome par **6V (4 piles de 1.5V sur la broche VIN)**. Basé sur un microcontrôleur **ESP32**, il intègre une sonde thermique **DS18B20** (climatiseur `ON` si $T \le 29.0^\circ\text{C}$, `OFF` si $T > 29.0^\circ\text{C}$), une photorésistance **LDR** analogique (détection d'éclairage $> 1000\text{ ADC}$), deux LEDs locales de signalisation, un serveur **Node.js / Express** déployé sur Render et un tableau de bord web temps réel.
 
 ### Abstract (English)
-In office environments, energy efficiency and thermal comfort are major concerns. **SmartOffice** is a portable IoT environmental monitoring device for a single room, powered by an external **6V battery pack (4×1.5V on the VIN pin)**. Built around an **ESP32** microcontroller, it combines a **DS18B20** digital temperature probe (high-temperature alert $\ge 29.0^\circ\text{C}$), an analog **LDR** light sensor (lighting detection $> 1000\text{ ADC}$), two local indicator LEDs, a cloud-hosted **Node.js / Express** backend on Render, and a real-time web dashboard.
+In office environments, energy efficiency and thermal comfort are major concerns. **SmartOffice** is a portable IoT environmental monitoring device for a single room, powered by an external **6V battery pack (4×1.5V on the VIN pin)**. Built around an **ESP32** microcontroller, it combines a **DS18B20** digital temperature probe (air conditioning `ON` when $T \le 29.0^\circ\text{C}$, `OFF` when $T > 29.0^\circ\text{C}$), an analog **LDR** light sensor (lighting detection $> 1000\text{ ADC}$), two local indicator LEDs, a cloud-hosted **Node.js / Express** backend on Render, and a real-time web dashboard.
 
 ---
 
@@ -66,14 +66,17 @@ In office environments, energy efficiency and thermal comfort are major concerns
 
 # CHAPITRE 1 : L'ENTREPRISE D'ACCUEIL (BFT GROUP)
 
-### 1.1 Présentation de BFT GROUP [À REMPLIR]
-* Historique, secteur d'activité, produits/services et positionnement.
+### 1.1 Identification de l'entreprise
+BFT Group, pour *Banking and Financial Technologies Group*, est une startup béninoise spécialisée dans la technologie financière (fintech), tournée vers l'inclusion financière. Elle propose des services allant de l'évaluation de la maturité digitale à la mise en place d'infrastructures sécurisées, en passant par le déploiement de plateformes, la formation et le support technique pour les institutions de microfinance (IMF), les banques postales, les sociétés d'assurance et les régulateurs.
 
-### 1.2 Le Département d'Accueil et l'Équipe [À REMPLIR]
-* Organisation du service, rôle du tuteur, outils collaboratifs (Git, GitHub).
+### 1.2 Situation géographique
+Le siège de BFT Group est situé à Cotonou (Bénin), dans le quartier Cadjehoun, Immeuble Festival des Glaces (2e étage, bureau 204), 04 BP 1148 Cotonou. L'entreprise déclare également une présence dans douze pays africains, avec des partenaires tels que la FUCEC (Togo), la FECECAM (Bénin), la FCBB (Burkina Faso) et le PAMECAS (Sénégal).
 
-### 1.3 Les Enjeux du Projet pour BFT GROUP [À REMPLIR]
-* [À REMPLIR : Objectifs internes de supervision environnementale et vitrine technologique].
+### 1.3 Historique et membres fondateurs
+Créée en 2017 (à l'origine appelée Benin FinTech, certaines sources mentionnant 2019 pour l'immatriculation), l'entreprise a été fondée par trois entrepreneurs africains, dont Olivier KOUETE (Directeur général et cofondateur) et Amos AVOCE (ancien du Groupe ADS), avec Cherif ADJAHO au poste de secrétaire général. Elle a développé des produits phares comme SmartPay et SmartAgri.
+
+### 1.4 Mission, activités et organisation
+Sa mission consiste à fournir des solutions technologiques adaptées aux réalités africaines (finance digitale, monétique, data management, cybersécurité, paiement électronique) afin de renforcer l'inclusion financière. Son organisation s'articule autour d'une direction générale et de plusieurs départements clés.
 
 ---
 
@@ -81,7 +84,7 @@ In office environments, energy efficiency and thermal comfort are major concerns
 
 ### 2.1 Contexte, Périmètre MVP et Cahier des Charges
 * **Périmètre retenu** : Supervision d'une salle unique avec 2 grandeurs physiques :
-  * **Température (`DS18B20`, GPIO 15)** : Alerte `ON` si $T \ge 29.0^\circ\text{C}$ (température trop élevée nécessitant la climatisation), `OFF` en dessous.
+  * **Température (`DS18B20`, GPIO 15)** : État `ON` si $T \le 29.0^\circ\text{C}$ (climatisation fonctionnelle), `OFF` si $T > 29.0^\circ\text{C}$ (alerte surchauffe).
   * **Éclairage (`LDR`, GPIO 35)** : État `ON` si $\text{ADC} > 1000$ (logique directe : lumière = valeur haute), `OFF` sinon.
 * **Signalisation locale** : 2 LEDs sur `GPIO 25` (Température) et `GPIO 26` (Lumière).
 * **Autonomie matérielle** : Alimentation externe **6V (4 piles × 1.5V)** raccordée sur la broche **VIN**.
@@ -93,7 +96,7 @@ In office environments, energy efficiency and thermal comfort are major concerns
 * **Couche Backend (Node.js / Express sur Render)** :
   * Parsing tolérant à `"ERR"` (`value: null`, `state: "INCONNU"`).
   * Lissage de la LDR par moyenne mobile glissante (5 échantillons en RAM).
-  * Évaluation des seuils (`temp >= 29.0` et `ldr > 1000`) et gestion du statut *Stale* (> 30 s).
+  * Évaluation des seuils (`temp <= 29.0` et `ldr > 1000`) et gestion du statut *Stale* (> 30 s).
 * **Couche Présentation Web** :
   * Écran d'accueil (`index.html`) amortissant le *Cold Start* de Render.
   * Tableau de bord (`dashboard.html`) à 2 cartes (**Climatiseur**, **Éclairage**), barre d'alerte matériel HS et fenêtre modale **"À propos du projet"**.
@@ -114,8 +117,8 @@ In office environments, energy efficiency and thermal comfort are major concerns
 # CHAPITRE 3 : RÉSULTATS, TESTS ET VALIDATION
 
 ### 3.1 Scénarios Testés sur le Prototype MVP
-1. Élévation de température au-dessus de $29.0^\circ\text{C}$ $\rightarrow$ passage à l'état `ON` sur le dashboard et allumage de la LED sur GPIO 25.
-2. Température ambiante inférieure à $29.0^\circ\text{C}$ $\rightarrow$ passage à `OFF` et extinction de la LED.
+1. Température maintenue à $T \le 29.0^\circ\text{C}$ $\rightarrow$ passage à l'état `ON` sur le dashboard et allumage de la LED sur GPIO 25.
+2. Élévation de température au-dessus de $29.0^\circ\text{C}$ ($T > 29.0^\circ\text{C}$) $\rightarrow$ passage à `OFF` (alerte surchauffe) et extinction de la LED.
 3. Éclairage de la LDR ($\text{ADC} > 1000$) $\rightarrow$ passage à `ON` et allumage de la LED sur GPIO 26.
 4. Déconnexion de la sonde DS18B20 $\rightarrow$ émission `"ERR"`, état `INCONNU` et alerte "Capteur HS" dans le bandeau inférieur.
 5. Coupure Wi-Fi $> 30\text{ s}$ $\rightarrow$ basculement automatique en mode *Stale* (`Hors ligne (Données périmées)`).

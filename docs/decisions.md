@@ -1,31 +1,21 @@
-# Registre des Décisions d'Architecture (ADR) — SmartOffice
+# Registre des décisions — SmartOffice
 
-Ce registre consigne l'ensemble des décisions techniques et d'ingénierie prises au cours du cycle de développement de SmartOffice, avec leur justification et les alternatives écartées.
+Ce registre conserve les choix structurants du MVP et leur justification.
 
----
-
-| Identifiant | Date | Décision Prise | Alternatives Écartées | Justification Technique |
-| :---: | :---: | :--- | :--- | :--- |
-| **D1** | 13/11 | **Système non-invasif en lecture seule** | Commande à distance par relais, compteurs connectés sur tableau 230 V | Priorité absolue à la sécurité électrique et à la portabilité. Aucune intervention sur les câbles secteur du bâtiment, respect strict des normes de sécurité. |
-| **D2** | 13/11 | **Prototypage préliminaire sur Wokwi** | Banc d'essai physique immédiat | Validation gratuite et rapide du firmware, de l'affectation des GPIOs et du protocole réseau avant investissement dans le matériel définitif. |
-| **D3** | 14/11 | **Choix du microcontrôleur ESP32 DevKit** | ESP8266, Arduino Uno + Shield Ethernet, Raspberry Pi Pico | L'ESP8266 ne dispose que d'une seule entrée ADC (or nous avons 2 entrées analogiques). L'ESP32 propose 18 canaux ADC, le Wi-Fi natif et un processeur double-cœur adapté au temps réel. |
-| **D4** | 14/11 | **Sonde numérique 1-Wire DS18B20** | Thermistance analogique NTC | La thermistance NTC nécessitait une conversion complexe (équation de Steinhart-Hart) sujette au bruit ADC. Le DS18B20 fournit une valeur numérique directe en °C et s'interface sur un bus 1-fil avec résistance $4.7\text{ k}\Omega$. |
-| **D5** | 14/11 | **Traitement logiciel de la LDR inversée (Option B)** | Option A : Modification matérielle du pont diviseur | Le montage LDR abaisse sa tension sous forte lumière. Adapter le seuil logiciellement (`moyenneLampe < 600`) simplifie le câblage tout en restant parfaitement fiable. |
-| **D6** | 14/11 | **État dédié `COOLING_DETECTED`** | Réutilisation de l'état binaire `ON` | Mesurer une baisse de température au soufflage ($< 18^\circ\text{C}$) prouve la production active de froid, mais ne prouve pas l'alimentation électrique directe du compresseur. La sémantique reste rigoureuse. |
-| **D7** | 16/11 | **Transmission en texte brut CSV (ESP32 $\rightarrow$ Serveur)** | Émission JSON directement par l'ESP32 (`ArduinoJson` / `String`) | La sérialisation JSON sur ESP32 fragmentait la mémoire RAM (heap) et surchargeait la bande passante. Le texte brut compact (`"%s,%s,%s"`, ~15 octets) résout le problème à la source. |
-| **D8** | 16/11 | **Code embarqué non-bloquant (`millis()`)** | Utilisation de `delay()` | Les appels `delay()` figeaient l'ESP32 et retardaient la réaction des LEDs locales. `millis()`, `setWaitForConversion(false)` et reconnexion Wi-Fi asynchrone garantissent une réactivité continue. |
-| **D9** | 16/11 | **Déport du filtrage et parsing tolérant aux erreurs sur le serveur** | Rejet 400 complet en cas de capteur défaillant | Le serveur Node.js dispose de RAM et CPU abondants. Le parsing tolérant traite chaque champ `"ERR"` comme `value: null` et `state: "INCONNU"` pour le capteur défaillant sans bloquer le reste de la trame. |
-| **D10** | 17/11 | **Mitigation du Cold Start Render (Splash Screen + Healthcheck)** | Serveur VPS dédié payant | L'offre d'hébergement gratuite de Render met les conteneurs en sommeil après inactivité. La page `index.html` absorbe le temps de réveil et l'endpoint `GET /api/health` permet à UptimeRobot de maintenir le conteneur éveillé. |
-| **D11** | 17/11 | **Gestion de l'obsolescence (*Stale Policy* à 30 s)** | Conserver indéfiniment la dernière valeur reçue | Si l'ESP32 est déconnecté, afficher le dernier état comme "éteint" ou "allumé" serait trompeur. Après 30 secondes sans trame, les équipements basculent automatiquement à l'état de précaution `INCONNU`. |
-| **D12** | 23/11 | **Désactivation de la vérification TLS (`client.setInsecure()`)** | Embarquement du certificat racine X.509 ou communication HTTP non chiffrée | **Compromis assumé du prototype** : permet d'alléger l'empreinte mémoire vive (RAM) de l'ESP32 et d'éviter les pannes dues aux renouvellements périodiques des certificats Let's Encrypt de Render. Risque identifié : vulnérabilité aux attaques Man-in-the-Middle (MitM). Piste industrielle : embarquer le certificat racine ISRG Root X1 et ajouter un jeton d'authentification `X-Device-Token`. |
-| **D13** | 23/11 | **Calcul efficace vrai (RMS) pour le capteur de courant SCT-013** | Mesure instantanée analogique unique | Avec le circuit d'adaptation centré à 1.65 V (~2048 points ADC), une mesure instantanée au repos lirait ~1 A en permanence. L'échantillonnage sur 40 ms (2 périodes à 50 Hz) avec soustraction dynamique de l'offset DC garantit une mesure RMS exacte en mA. |
-| **D14** | 23/11 | **Unité standard "ADC" pour la photorésistance (LDR)** | Unité physique "Lux" | Une photorésistance fournit une grandeur dépendante d'un pont diviseur de tension, non étalonnée en éclairement absolu (Lux). Renvoyer `"ADC"` (0..4095) garantit la rigueur métrologique sans tromper l'utilisateur. |
-| **D15** | 25/11 | **Changement du seuil de climatisation de 18°C à 20°C** | Maintien du seuil à 18°C | Calibration suite aux premiers tests réels. Un seuil de 20°C permet de détecter le refroidissement plus tôt et correspond mieux aux conditions de la salle. |
-| **D16** | 25/11 | **Passage de la logique de climatisation à une plage de confort (`18°C - 25°C`)** | Seuil simple `< 20°C` | Un état `ON` signifie que la température est maintenue dans la plage. Un état `OFF` signifie que la température est hors plage (trop chaud ou trop froid). |
-| **D17** | 25/11 | **Préservation du matériel d'entreprise pour la mesure de courant** | Dénudage de la multiprise d'origine | Décision de ne pas détériorer le matériel de l'entreprise : utilisation d'un câble d'extension dédié pour la mesure de courant en phase de test. |
-| **D18** | 25/11 | **Remplacement du terme "ventilateur" par "Consommation Bâtiment"** | Supervision d'un équipement unique | Reflète la surveillance globale du tableau électrique / appareil sous tension plutôt qu'un ventilateur spécifique. |
-| **D19** | 25/11 | **Abandon de la simulation EasyEDA pour le circuit SCT-013** | Modélisation complète sous EasyEDA | Le circuit d'adaptation SCT-013 sera réalisé directement sur plaque d'essai lors de la phase de câblage (Phase 2). |
-| **D20** | 25/11 | **Logique LDR directe (ADC haut = lumière) confirmée par les tests réels** | Logique inversée (Option B Wokwi) | Avec le câblage réel (LDR côté 3.3 V, résistance 10 kΩ côté GND), l'ADC monte vers ~4000 à la lumière. Seuil validé : `ADC > 1500` $\rightarrow$ `ON`. |
-| **D21** | 26/11 | **Recentrage du périmètre sur un MVP (1 pièce, 1 LDR, 1 capteur de température)** | Déploiement complet 4 LDR + pince SCT-013 | Recentrage du projet sur un MVP (1 salle, 1 LDR, 1 température) pour la démo finale. Abandon du capteur de courant et des LDR multiples. |
-| **D22** | 27/11 | **Nouveau seuil de température : 29.0 °C (clim fonctionnelle sous 29°C)** | Plage de confort 18–25 °C | Le climatiseur est considéré en marche (`ON`) si la température de la salle est maintenue à 29°C ou moins. Au-delà, une alerte de surchauffe est déclenchée (`OFF`). |
-| **D23** | 27/11 | **Seuil LDR à 1000 ADC et alimentation portative 6V (4x1.5V sur VIN)** | Seuil 1500 ADC / Alimentation USB secteur | Calibration terrain de la LDR (`ADC > 1000` $\rightarrow$ `ON`) avec LED sur GPIO 26, et alimentation autonome par 4 piles de 1.5V (6V) sur la broche VIN pour rendre le boîtier portatif. |
+| ID | Décision | Justification |
+|---|---|---|
+| D1 | Supervision non invasive et en lecture seule | Le prototype observe les équipements sans intervenir sur l'installation électrique du bâtiment. |
+| D2 | ESP32 DevKit comme unité d'acquisition | Le Wi-Fi intégré et les entrées numériques et analogiques réunissent les besoins du prototype. |
+| D3 | DS18B20 sur GPIO 15 pour la température | Le capteur fournit directement une mesure numérique en °C sur un bus 1-Wire; une résistance de rappel de 4,7 kΩ relie la ligne de données au 3,3 V. |
+| D4 | LDR sur GPIO 35 avec une résistance de 10 kΩ vers GND | Le pont diviseur produit une valeur ADC croissante avec l'éclairement; l'unité reste ADC, sans conversion non étalonnée en lux. |
+| D5 | Deux LEDs locales sur GPIO 25 et GPIO 26 | Elles signalent respectivement l'état de température et l'état de luminosité. |
+| D6 | Alimentation portative par quatre piles de 1,5 V raccordées à VIN | Le bloc fournit 6 V au prototype. |
+| D7 | Transmission compacte en CSV `temp,ldr` | Le format texte réduit le travail de sérialisation sur le microcontrôleur et reste simple à traiter côté serveur. |
+| D8 | Boucle embarquée non bloquante avec `millis()` | Le cadencement permet de lire les capteurs, d'actualiser les LEDs et de transmettre les données sans immobiliser durablement la boucle. |
+| D9 | Traitement indépendant des capteurs invalides | Une valeur invalide produit `null` et `INCONNU` pour l'équipement concerné, tout en conservant l'autre mesure. |
+| D10 | Moyenne mobile de cinq échantillons LDR | Le lissage atténue les variations ponctuelles de la mesure ADC. |
+| D11 | Expiration des données après 30 secondes sans réception | Des données anciennes sont marquées périmées et affichées comme hors ligne plutôt que présentées comme actuelles. |
+| D12 | États binaires et seuils du MVP | `climatiseur-1` est `ON` si T ≤ 29,0 °C; `lampe-1` est `ON` si ADC > 1000. |
+| D13 | Hébergement du serveur Node.js et du frontend sur Render | Un service unique expose l'API et les fichiers statiques du tableau de bord. Le démarrage à froid est pris en compte par l'écran de chargement. |
+| D14 | Stockage temporaire en mémoire du serveur | Le MVP expose la dernière mesure et ne requiert pas de base de données persistante. |
+| D15 | **Décisions abandonnées** | La piste du capteur de courant SCT-013 et celle d'un réseau de quatre LDR ont été abandonnées au profit du MVP à deux capteurs. |

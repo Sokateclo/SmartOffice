@@ -1,31 +1,13 @@
-/**
- * ============================================================================
- * PROJET SMARTOFFICE - FEUILLE DE STYLES CSS (STYLE.CSS)
- * ============================================================================
- * 
- * DESCRIPTION :
- * Feuille de styles globale pour l'interface web de SmartOffice.
- * Elle structure et met en forme à la fois :
- * 1. La page d'accueil et d'attente (Splash screen / index.html).
- * 2. Le tableau de bord responsive de supervision (dashboard.html).
- * 
- * CHARTE GRAPHIQUE & CODE COULEUR :
- * - Vert (#1e9e5a)    : Équipement actif (ON) / Système en ligne.
- * - Gris (#7a7a7a)    : Équipement à l'arrêt (OFF).
- * - Bleu (#0284c7)    : Climatisation active (COOLING_DETECTED).
- * - Jaune (#c98a00)   : État incertain ou anomalie capteur (INCONNU).
- * - Rouge (#ef4444)   : Déconnexion serveur / Système hors ligne.
- * - Fond Sombre (#0f172a) : En-tête et pied de page d'alertes.
- * ============================================================================
+/*
+ * Titre : SmartOffice - Feuille de styles CSS
+ * Description : Styles globaux du splash screen, du tableau de bord et de la modale A propos.
+ * Auteur : SONOUNAMETO Kafui Ted-Clovis (BFT GROUP)
  */
 
-/* ============================================================================
-   1. VARIABLES CSS GLOBALES (CUSTOM PROPERTIES)
-   ============================================================================ */
+/* Variables CSS globales */
 :root {
   --on: #1e9e5a;         /* Vert pour l'état ON */
   --off: #7a7a7a;        /* Gris pour l'état OFF */
-  --cooling: #0284c7;    /* Bleu pour l'état COOLING_DETECTED */
   --unknown: #c98a00;    /* Jaune/Orange pour l'état INCONNU */
   --offline: #ef4444;    /* Rouge pour la déconnexion / panne */
   --bg: #f5f7fa;         /* Fond gris très clair pour le confort visuel */
@@ -200,10 +182,6 @@ header {
 /* État OFF : Équipement éteint (Gris) */
 .card.off .state-dot { background-color: var(--off); }
 .card.off .state-text { color: var(--off); }
-
-/* État COOLING_DETECTED : Refroidissement actif (Bleu) */
-.card.cooling .state-dot { background-color: var(--cooling); }
-.card.cooling .state-text { color: var(--cooling); }
 
 /* État INCONNU : Incertain ou capteur déconnecté (Jaune/Orange) */
 .card.unknown .state-dot { background-color: var(--unknown); }

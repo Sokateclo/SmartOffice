@@ -18,12 +18,12 @@ Afin de rendre le dispositif entièrement autonome et transportable dans la sall
 
 | Broche ESP32 | État | Composant Physique | Protocole / Interface | Description du Rôle |
 | :--- | :---: | :--- | :--- | :--- |
-| **VIN** | ✅ Câblé | **Boîtier 4 piles × 1.5V (6V)** | Alimentation DC | Alimentation portative externe |
-| **GPIO 15** | ✅ Câblé | **Sonde DS18B20 (DQ)** | Bus 1-Wire numérique | Température de la salle (Pull-up $4.7\text{ k}\Omega$ vers 3.3 V) |
-| **GPIO 35** | ✅ Câblé | **Photorésistance (LDR)** | Analogique (ADC1_CH7) | État de l'éclairage (LDR côté 3.3 V, résistance $10\text{ k}\Omega$ au GND) |
-| **GPIO 25** | ✅ Câblé | **LED Température** | Sortie numérique | Indicateur local d'alerte chaleur ($T \ge 29.0^\circ\text{C}$, + $220\ \Omega$) |
-| **GPIO 26** | ✅ Câblé | **LED Lumière** | Sortie numérique | Indicateur local d'éclairage actif ($\text{ADC} > 1000$, + $220\ \Omega$) |
-| **3V3 / GND** | ✅ Câblé | Rails capteurs / LEDs | 3.3 V / Masse | Alimentation logique des capteurs et référence 0 V commune |
+| **VIN** | Câblé | **Boîtier 4 piles × 1.5V (6V)** | Alimentation DC | Alimentation portative externe |
+| **GPIO 15** | Câblé | **Sonde DS18B20 (DQ)** | Bus 1-Wire numérique | Température de la salle (Pull-up $4.7\text{ k}\Omega$ vers 3.3 V) |
+| **GPIO 35** | Câblé | **Photorésistance (LDR)** | Analogique (ADC1_CH7) | État de l'éclairage (LDR côté 3.3 V, résistance $10\text{ k}\Omega$ au GND) |
+| **GPIO 25** | Câblé | **LED Température** | Sortie numérique | Indicateur local de climatisation fonctionnelle ($T \le 29.0^\circ\text{C}$, + $220\ \Omega$) |
+| **GPIO 26** | Câblé | **LED Lumière** | Sortie numérique | Indicateur local d'éclairage actif ($\text{ADC} > 1000$, + $220\ \Omega$) |
+| **3V3 / GND** | Câblé | Rails capteurs / LEDs | 3.3 V / Masse | Alimentation logique des capteurs et référence 0 V commune |
 
 ---
 
@@ -36,7 +36,7 @@ La sonde numérique étanche **DS18B20** mesure la température ambiante de la s
 * **Fil Jaune / Blanc (DQ - Données)** $\rightarrow$ **GPIO 15** de l'ESP32
 * **Résistance de rappel (*Pull-up*)** : Une résistance de **$4.7\text{ k}\Omega$** est obligatoirement câblée entre **GPIO 15** et le **3.3 V**. Sans elle, la sonde renvoie `-127.0°C` (transmis en `"ERR"` par l'ESP32).
 
-* **Seuil métier** : $T \ge 29.0^\circ\text{C} \rightarrow$ `ON` (alerte chaleur / climatisation requise), sinon `OFF`.
+* **Seuil métier** : $T \le 29.0^\circ\text{C} \rightarrow$ `ON` (climatisation fonctionnelle), sinon $T > 29.0^\circ\text{C} \rightarrow$ `OFF` (alerte surchauffe).
 
 ---
 
@@ -68,5 +68,5 @@ L'éclairage de la salle est supervisé par une unique photorésistance (LDR) ra
 
 ## 5. Câblage des 2 LEDs de Signalisation Locale
 
-* **LED Température (`GPIO 25`)** : Anode sur `GPIO 25` via une résistance de $220\ \Omega$, cathode au `GND`. S'allume si $T \ge 29.0^\circ\text{C}$.
+* **LED Température (`GPIO 25`)** : Anode sur `GPIO 25` via une résistance de $220\ \Omega$, cathode au `GND`. S'allume si $T \le 29.0^\circ\text{C}$ (clim fonctionnelle).
 * **LED Lumière (`GPIO 26`)** : Anode sur `GPIO 26` via une résistance de $220\ \Omega$, cathode au `GND`. S'allume si $\text{ADC} > 1000$.

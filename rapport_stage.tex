@@ -1,0 +1,606 @@
+\documentclass[12pt,a4paper]{report} % 'report' est la classe pour les rapports (équivalent à un modèle Word)
+
+% --- Packages indispensables (équivalent des modules complémentaires) ---
+\usepackage[utf8]{inputenc} % Pour les accents
+\usepackage[T1]{fontenc}    % Pour une meilleure gestion des polices
+\usepackage[french]{babel}  % Pour que les titres soient en français
+\usepackage{graphicx}       % Pour insérer des images
+\usepackage{geometry}       % Pour gérer les marges
+\geometry{hmargin=2.5cm,vmargin=2.5cm} % Marges de 2.5 cm
+\usepackage[plainpages=false,pdfpagelabels,hidelinks]{hyperref}       % Pour les liens cliquables dans le PDF
+\usepackage{listings}
+\usepackage{xcolor} % Optionnel, pour colorer le code
+\lstset{
+	basicstyle=\ttfamily\small,
+	keywordstyle=\color{blue},
+	commentstyle=\color{green!50!black},
+	stringstyle=\color{red},
+	numbers=left,
+	numberstyle=\tiny,
+	breaklines=true,
+	frame=single
+}
+% --- Pour la police Arial ---
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault} % Utilise la police sans empattement (Arial/Helvetica) par défaut
+%\usepackage{anyfontsize} % Pour forcer la taille 14pt si besoin
+
+% --- Pour la bordure de page ---
+\usepackage{eso-pic} % Permet d'ajouter des éléments en arrière-plan
+\usepackage{tikz}    % Pour dessiner le cadre
+
+% --- Début du document ---
+\begin{document}
+	
+	\begin{titlepage}
+		% --- Ajout de la bordure de page ---
+		\AddToShipoutPictureBG*{
+			\begin{tikzpicture}[remember picture, overlay]
+				\draw[line width=2pt] 
+				([xshift=1cm,yshift=-1cm]current page.north west) 
+				rectangle 
+				([xshift=-1cm,yshift=1cm]current page.south east);
+			\end{tikzpicture}
+		}
+		
+		\centering
+		\fontsize{14}{16}\selectfont
+		
+		% --- Les Logos ---
+		\begin{minipage}{0.45\textwidth}
+			\begin{flushleft}
+				\includegraphics[height=2.5cm]{rapport_images/logo_ecole.png}
+			\end{flushleft}
+		\end{minipage}
+		\hfill
+		\begin{minipage}{0.45\textwidth}
+			\begin{flushright}
+				\includegraphics[height=2cm]{rapport_images/logo_entreprise.png}
+			\end{flushright}
+		\end{minipage}
+		
+		\vspace{0.5cm}
+		
+		% --- En-tête administratif ---
+		\textbf{RÉPUBLIQUE DU BÉNIN}\\
+		\vspace{0.2cm}
+		{\scriptsize **********}\\
+		\vspace{0.2cm}
+		MINISTÈRE DE L'ENSEIGNEMENT SUPÉRIEUR ET DE LA RECHERCHE SCIENTIFIQUE\\
+		\vspace{0.2cm}
+		{\scriptsize **********}\\
+		\vspace{0.2cm}
+		UNIVERSITÉ NATIONALE DES SCIENCES, TECHNOLOGIES, INGÉNIERIES ET MATHÉMATIQUES D'ABOMEY\\
+		\vspace{0.2cm}
+		{\scriptsize **********}\\
+		\vspace{0.2cm}
+		INSTITUT NATIONAL SUPÉRIEUR DE TECHNOLOGIE INDUSTRIELLE DE LOKOSSA\\
+		\vspace{0.2cm}
+		{\scriptsize **********}\\
+		\vspace{0.5cm}
+		
+		% --- Département et option ---
+		\textbf{DÉPARTEMENT :} Génie Électrique et Informatique (GEI)\\
+		\textbf{OPTION :} Informatique et Télécommunications\\
+		\textbf{Niveau :} 2\textsuperscript{e} année\\
+		
+		\vspace{1cm}
+		
+		% --- Titre dans un cadre arrondi ---
+		\begin{tikzpicture}
+			\node[draw=green!60!black, rounded corners=10pt, line width=1pt, inner sep=15pt, text width=0.9\textwidth, align=center] {
+				{\huge \textbf{RAPPORT DE STAGE ACADÉMIQUE}}
+			};
+		\end{tikzpicture}
+		
+		\vspace{1.5cm}
+		
+		% --- Auteur et Superviseur ---
+		\begin{minipage}{0.45\textwidth}
+			\begin{flushleft}
+				\textbf{\underline{Réalisé par :}}\\
+				\vspace{0.2cm}
+				SONOUNAMETO Kafui Ted-Clovis
+			\end{flushleft}
+		\end{minipage}
+		\hfill
+		\begin{minipage}{0.45\textwidth}
+			\begin{flushright}
+				\textbf{\underline{Sous la supervision de :}}\\
+				\vspace{0.2cm}
+				M. Kim
+			\end{flushright}
+		\end{minipage}
+		
+		\vfill
+		
+		% --- Année académique dans un cadre arrondi ---
+		\begin{tikzpicture}
+			\node[draw=green!60!black, rounded corners=5pt, line width=1pt, inner sep=10pt, text width=0.6\textwidth, align=center] {
+				Année académique : 2026-2027
+			};
+		\end{tikzpicture}
+		
+	\end{titlepage}
+	
+	% --- Remerciements ---
+	\chapter*{Remerciements}
+	\addcontentsline{toc}{chapter}{Remerciements}
+	
+	Je tiens à remercier :
+	\begin{itemize}
+		\item Dieu le Tout-Puissant pour sa grâce et sa protection ;
+		\item Madame GUIDI Clotilde Tognon, Directrice de l'INSTI-Lokossa, pour sa rigueur dans la gestion des activités de l'INSTI ;
+		\item Madame DEGUENON Justine, Chef du département Génie Électrique et Informatique (GEI), pour nous avoir offert l'opportunité de réaliser ce stage académique ;
+		\item Monsieur *********, Directeur Général, pour l'accueil et le soutien dont il a fait preuve tout au long du stage ;
+		\item Monsieur Kim, Tuteur de stage, pour l'accueil et le soutien dont il a fait preuve à notre égard tout au long de notre stage ;
+		\item L'ensemble du personnel administratif de BFT GROUP, pour avoir accepté de partager leurs connaissances avec nous ;
+		\item Tous ceux qui ont contribué de près ou de loin à la réalisation de ce travail.
+	\end{itemize}
+	
+	% --- Table des matières ---
+	\tableofcontents
+	\newpage
+	
+	\chapter*{Introduction}
+	\addcontentsline{toc}{chapter}{Introduction}
+
+	Dans le cadre de ma formation à l'Institut National Supérieur de Technologie Industrielle (INSTI-Lokossa), j'ai effectué un stage académique du 02 au 28 novembre 2026 au sein de \textbf{BFT Group} (\textit{Banking and Financial Technologies Group}). La mission confiée portait sur la conception d'un système IoT autonome, portatif et strictement non invasif (en \textbf{lecture seule}, sans intervention sur le réseau 230\,V) pour superviser l'environnement d'une salle.
+
+	Aboutissant au prototype MVP \textbf{SmartOffice}, ce projet associe un boîtier ESP32 alimenté par 4 piles de 1,5\,V (6\,V sur \texttt{VIN}), une sonde de température DS18B20, une photorésistance LDR, un serveur Node.js hébergé sur Render et un tableau de bord web temps réel. Ce rapport présente d'abord l'entreprise BFT Group, puis détaille l'architecture, la réalisation et la validation de cette solution.
+	
+	\newpage
+	
+	\chapter{Présentation de BFT Group}
+	
+	\section{Identification de l'entreprise}
+	BFT Group, pour \textit{Banking and Financial Technologies Group}, est une startup béninoise spécialisée dans la technologie financière (fintech). Née de la rencontre de trois jeunes Africains, l'entreprise est tournée vers l'inclusion financière. Elle intervient dans un secteur en pleine expansion et propose des services variés allant de l'évaluation de la maturité digitale à la mise en place d'infrastructures sécurisées, en passant par le déploiement de plateformes, la formation et le support technique. Ses solutions s'adressent principalement aux institutions de microfinance (IMF), aux banques postales, aux sociétés d'assurance et aux régulateurs.
+	
+	\section{Situation géographique}
+	Le siège de BFT Group est situé au cœur de Cotonou, au Bénin, plus précisément dans le quartier Cadjehoun, à l'Immeuble Festival des Glaces (2\textsuperscript{e} étage, bureau 204). Son adresse postale est 04 BP 1148, Cotonou. Au-delà de cette implantation locale, l'entreprise déclare une présence dans douze pays africains et collabore avec des partenaires de renom tels que la FUCEC (Togo), la FECECAM (Bénin), la FCBB (Burkina Faso) et le PAMECAS (Sénégal). Cette présence régionale témoigne de l'ambition de BFT Group de s'imposer comme un acteur clé de la fintech en Afrique.
+	
+	\section{Historique de création de BFT Group}
+	L'histoire de BFT Group, à l'origine appelée Benin FinTech (BFT), commence en 2017 avec la rencontre de ses trois fondateurs.\footnote{Il est à noter que certaines sources, comme CB Insights et Dealroom, indiquent une création en 2019. Cette date pourrait correspondre à l'immatriculation officielle ou au lancement commercial de l'entreprise.} L'entreprise s'est d'abord illustrée dans les domaines de la finance digitale, de la monétique, du data management, de la cybersécurité et du paiement électronique. Au fil des années, elle a évolué pour devenir un groupe multisectoriel, couvrant désormais le numérique, les infrastructures, le tourisme et les biens de consommation. Des produits phares comme SmartPay et SmartAgri ont été développés, et l'entreprise a bénéficié d'une subvention d'environ 44 000 dollars, selon la plateforme Dealroom, pour soutenir son développement.
+	
+	\section{Membres fondateurs}
+	BFT Group a été fondée par trois entrepreneurs, bien que seuls deux d'entre eux soient publiquement identifiés. Il s'agit d'Olivier KOUETE, Directeur général et cofondateur, et d'Amos AVOCE, entrepreneur digital béninois et ancien du Groupe ADS (Africa Development Solutions). Le nom du troisième fondateur n'est pas accessible au public. Par ailleurs, Cherif ADJAHO occupe le poste de secrétaire général, sans que son statut de fondateur ne soit confirmé.
+	
+	\section{Mission de BFT Group}
+	La mission de BFT Group se décline à deux niveaux. En tant qu'entreprise fintech, elle vise à fournir à ses clients-partenaires des solutions technologiques adaptées aux réalités africaines afin d'améliorer l'inclusion et le bien-être financiers des populations. En tant que groupe, sa mission est de contribuer activement à l'amélioration des conditions de vie des populations africaines à travers ses différents secteurs d'activité. Portée par des valeurs de passion, d'intégrité, d'innovation, d'esprit d'équipe et de qualité, l'entreprise nourrit l'ambition de devenir un acteur majeur dans les pays francophones d'Afrique.
+	
+	\section{Activités et domaines d'intervention}
+	BFT Group intervient dans plusieurs domaines techniques, notamment la finance digitale, la monétique, le data management, la cybersécurité et le paiement électronique. Ses services comprennent l'évaluation de la maturité digitale, la planification stratégique, la mise en place d'infrastructures sécurisées, le déploiement de plateformes, la formation et le support technique. L'entreprise s'adresse principalement aux institutions de microfinance, aux banques postales, aux sociétés d'assurance et aux régies financières. Soucieuse de rester à la pointe de la technologie, elle a organisé, en mars 2026, une rencontre sur l'intelligence artificielle appliquée à la microfinance, en partenariat avec l'APSFD. Enfin, BFT Group prône la collaboration plutôt que la concurrence avec les banques et les institutions de microfinance, comme l'a souligné son Directeur général.
+	
+	\section{Organisation structurelle de BFT Group}
+	L'organisation interne de BFT Group s'articule autour d'une direction générale et de plusieurs départements clés, comme le montre l'organigramme ci-dessous :
+	
+	\begin{figure}[htbp]
+		\centering
+		\includegraphics[width=0.9\textwidth]{rapport_images/organigramme_bft.png}
+		\caption{Organigramme de BFT Group}
+		\label{fig:organigramme}
+	\end{figure}
+	
+	\chapter{Déroulement du stage et Projet SmartOffice}
+	
+	\section{Contexte et problématique}
+	Dans les bureaux tertiaires, des climatiseurs défaillants ou des éclairages laissés allumés après le départ des occupants génèrent des surcoûts et de l'inconfort. La problématique retenue pour ce stage était la suivante : \textit{comment superviser à distance la température et l'éclairage d'une salle de manière portative, fiable et sans aucune intervention sur l'installation électrique 230\,V ?}
+	
+	\subsection{Cahier des charges simplifié (MVP)}
+	Le prototype répond aux exigences suivantes :
+	\begin{itemize}
+		\item \textbf{Température :} considérer le climatiseur en marche (\texttt{ON}) si $T \le 29{,}0\,^\circ\mathrm{C}$, et à l'arrêt ou en surchauffe (\texttt{OFF}) si $T > 29{,}0\,^\circ\mathrm{C}$ ;
+		\item \textbf{Luminosité :} considérer l'éclairage allumé (\texttt{ON}) si $\mathrm{ADC} > 1000$, et éteint (\texttt{OFF}) sinon ;
+		\item \textbf{Signalisation et autonomie :} afficher localement les états sur deux LEDs et alimenter le boîtier par 4 piles de 1,5\,V (6\,V sur \texttt{VIN}) ;
+		\item \textbf{Sécurité métrologique :} tout capteur défaillant ou hors ligne bascule à l'état \og INCONNU \fg{}, jamais \og OFF \fg{}.
+	\end{itemize}
+	
+	\section{Présentation du projet SmartOffice}
+	\textbf{SmartOffice} est un système IoT portatif conçu pour superviser la température et l'éclairage d'une salle. Il associe un ESP32, une sonde DS18B20, une LDR, deux LEDs locales, une alimentation de 6\,V par quatre piles raccordées à \texttt{VIN} et un tableau de bord web connecté en Wi-Fi.
+	
+	\section{Choix techniques et architecture}
+	L'architecture repose sur trois couches : l'ESP32 (acquisition et LEDs locales), le serveur Node.js sur Render (traitement et API REST) et le frontend web.
+	
+	\subsection{Le cœur du système (Edge Computing)}
+	J'ai retenu l'\textbf{ESP32 DevKit} pour son processeur double-cœur et son Wi-Fi natif. Son convertisseur \textbf{ADC1} 12 bits reste compatible avec le Wi-Fi, et son régulateur interne accepte 6\,V sur \texttt{VIN} pour délivrer 3,3\,V.
+	
+	\subsection{Les capteurs}
+	Le montage s'appuie exclusivement sur deux capteurs :
+	\begin{itemize}
+		\item \textbf{Sonde numérique DS18B20 (GPIO 15) :} bus 1-Wire avec résistance de pull-up de 4,7\,k$\Omega$ vers 3,3\,V, mesurant directement la température en $^\circ\mathrm{C}$ et renvoyant \texttt{-127}~$^\circ\mathrm{C}$ en cas de déconnexion.
+		\item \textbf{Photorésistance LDR (GPIO 35) :} câblée en pont diviseur en logique directe (LDR vers 3,3\,V, résistance de 10\,k$\Omega$ au \texttt{GND}) sur \texttt{ADC1\_CH7} ; la valeur ADC augmente avec l'éclairement.
+	\end{itemize}
+
+	\begin{figure}[htbp]
+		\centering
+		\begin{minipage}[t]{0.47\textwidth}
+			\centering
+			\includegraphics[width=\textwidth]{rapport_images/ds18b20.png}
+			\caption{Sonde thermique DS18B20.}
+			\label{fig:ds18b20}
+		\end{minipage}
+		\hfill
+		\begin{minipage}[t]{0.47\textwidth}
+			\centering
+			\includegraphics[width=\textwidth]{rapport_images/ldr.png}
+			\caption{Photorésistance LDR.}
+			\label{fig:ldr}
+		\end{minipage}
+	\end{figure}
+	
+	\subsection{L'architecture logicielle (Edge vs Cloud)}
+	L'ESP32 lit les capteurs, pilote immédiatement les LEDs locales et transmet chaque seconde une trame CSV \texttt{"temp,ldr"} en HTTPS POST. Le serveur \textbf{Node.js / Express} hébergé sur \textbf{Render} lisse la luminosité par moyenne mobile (5 échantillons), évalue les seuils ($T \le 29{,}0\,^\circ\mathrm{C} \rightarrow$ \texttt{ON}, $\mathrm{ADC} > 1000 \rightarrow$ \texttt{ON}), gère les erreurs \texttt{"ERR"} en \texttt{INCONNU} et bascule en mode périmé (\textit{stale}) après 30 secondes sans trame.
+	
+	\subsection{Le protocole de transport}
+	Pour éviter la fragmentation mémoire liée à \texttt{String} et au JSON embarqué, la trame CSV compacte \texttt{"temp,ldr"} est assemblée dans un tampon fixe avec \texttt{snprintf()}.
+	
+	\subsection{Affectation des broches}
+	Le tableau~\ref{tab:broches} récapitule le câblage de l'ESP32 DevKit.
+	
+	\begin{table}[htbp]
+		\centering
+		\begin{tabular}{|l|l|l|}
+			\hline
+			\textbf{Broche} & \textbf{Composant} & \textbf{Rôle} \\
+			\hline
+			VIN & 4 piles 1,5\,V (6\,V) & Alimentation portative externe \\
+			GPIO 15 (1-Wire) & Sonde DS18B20 & Température (+ pull-up 4,7\,k$\Omega$) \\
+			GPIO 35 (ADC1) & Photorésistance LDR & Luminosité (+ 10\,k$\Omega$ au GND) \\
+			GPIO 25 & LED Température & Allumée si $T \le 29{,}0\,^\circ\mathrm{C}$ \\
+			GPIO 26 & LED Lumière & Allumée si $\mathrm{ADC} > 1000$ \\
+			\hline
+		\end{tabular}
+		\caption{Affectation des broches de l'ESP32 (MVP)}
+		\label{tab:broches}
+	\end{table}
+	
+	\subsection{Le Frontend}
+	L'interface web (\texttt{web/}) comprend un écran de chargement absorbant le \textit{Cold Start} de Render, un tableau de bord à 2 cartes (\textbf{Climatiseur} et \textbf{Éclairage}) avec bandeau d'alertes, et une fenêtre modale \og À propos du projet \fg{}.
+
+	\begin{figure}[htbp]
+		\centering
+		\begin{minipage}[t]{0.47\textwidth}
+			\centering
+			\includegraphics[width=\textwidth]{rapport_images/dashboard.png}
+			\caption{Tableau de bord web (2 cartes).}
+			\label{fig:dashboard}
+		\end{minipage}
+		\hfill
+		\begin{minipage}[t]{0.47\textwidth}
+			\centering
+			\fbox{\parbox[c][3.5cm][c]{0.92\textwidth}{\centering\textbf{[INSÉRER IMAGE : modal\_apropos.png]}}}
+			\caption{Fenêtre modale « À propos ». }
+			\label{fig:modal}
+		\end{minipage}
+	\end{figure}
+
+	\subsection{Code source du firmware et du serveur}
+	Les listings suivants présentent le firmware ESP32 (\texttt{demo\_mvp.ino}) et le serveur Node.js (\texttt{index.js}).
+
+	\begin{lstlisting}[language=C++, caption={Firmware ESP32 (\texttt{hardware/\allowbreak{}esp32/\allowbreak{}demo\_mvp.ino})}]
+/*
+ * Titre : SmartOffice - Firmware ESP32 MVP (1 salle)
+ * Description : Lecture DS18B20 (GPIO 15) et LDR (GPIO 35), pilotage LEDs et envoi CSV "temp,ldr".
+ * Auteur : SONOUNAMETO Kafui Ted-Clovis (BFT GROUP)
+ */
+
+#include <OneWire.h>
+#include <DallasTemperature.h>
+#include <WiFi.h>
+#include <HTTPClient.h>
+#include <WiFiClientSecure.h>
+
+// Configuration Wi-Fi et serveur Render
+const char* WIFI_SSID     = "WIFI_SSID";
+const char* WIFI_PASSWORD = "WIFI_PASSWORD";
+const char* URL_SERVEUR   = "https://smartoffice-bf47.onrender.com/api/measurements";
+const unsigned long INTERVALLE_ENVOI_MS = 1000;
+
+// Affectation des broches ESP32 DevKit
+const int PIN_DS18B20   = 15;
+const int PIN_LDR       = 35;
+const int PIN_LED_TEMP  = 25;
+const int PIN_LED_LIGHT = 26;
+
+// Seuils metier (clim ON si <= 29.0 C, lumiere ON si ADC > 1000)
+const float SEUIL_TEMP_MAX   = 29.0f;
+const int   SEUIL_LUMIERE_ON = 1000;
+
+// Bus OneWire et compteurs temporels non bloquants
+OneWire oneWire(PIN_DS18B20);
+DallasTemperature capteurClim(&oneWire);
+unsigned long dernierEnvoiMs = 0;
+unsigned long dernierEssaiWiFiMs = 0;
+
+// Reconnexion Wi-Fi asynchrone toutes les 10 secondes
+void verifierConnexionWiFi() {
+  if (WiFi.status() == WL_CONNECTED) return;
+  if (millis() - dernierEssaiWiFiMs >= 10000) {
+    dernierEssaiWiFiMs = millis();
+    Serial.println("[Wi-Fi] Reconnexion asynchrone...");
+    WiFi.disconnect();
+    WiFi.reconnect();
+  }
+}
+
+// Formate et envoie la trame CSV "temp,ldr" sans allocation String
+void envoyerTelemesures(float tempC, int adcLdr) {
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.println("[HTTP] Envoi ignore : Wi-Fi non connecte.");
+    return;
+  }
+
+  WiFiClientSecure client;
+  client.setInsecure(); // Compromis prototype sans certificat racine
+
+  HTTPClient http;
+  if (!http.begin(client, URL_SERVEUR)) {
+    Serial.println("[HTTP] Initialisation impossible.");
+    return;
+  }
+
+  http.setTimeout(4000);
+  http.addHeader("Content-Type", "text/plain");
+
+  // Conversion de la valeur sentinelle -127 en "ERR"
+  char strTemp[16];
+  if (tempC <= -100.0f || tempC > 125.0f) {
+    snprintf(strTemp, sizeof(strTemp), "ERR");
+  } else {
+    snprintf(strTemp, sizeof(strTemp), "%.1f", tempC);
+  }
+
+  char payload[32];
+  snprintf(payload, sizeof(payload), "%s,%d", strTemp, adcLdr);
+
+  int httpCode = http.POST(payload);
+  if (httpCode > 0) {
+    Serial.printf("[HTTP] Envoye : %-14s | Code : %d\n", payload, httpCode);
+  } else {
+    Serial.printf("[HTTP] Erreur POST : %s (code %d)\n", http.errorToString(httpCode).c_str(), httpCode);
+  }
+
+  http.end();
+}
+
+void setup() {
+  Serial.begin(115200);
+  delay(200);
+  Serial.println("\nSMARTOFFICE - DEMO MVP (1 SALLE, ALIM 6V VIN)");
+
+  pinMode(PIN_LED_TEMP, OUTPUT);
+  pinMode(PIN_LED_LIGHT, OUTPUT);
+  digitalWrite(PIN_LED_TEMP, LOW);
+  digitalWrite(PIN_LED_LIGHT, LOW);
+
+  pinMode(PIN_LDR, INPUT);
+  analogReadResolution(12);
+
+  // Lecture asynchrone du DS18B20 pour ne pas bloquer loop()
+  capteurClim.begin();
+  capteurClim.setWaitForConversion(false);
+
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  Serial.printf("[Wi-Fi] Connexion a %s", WIFI_SSID);
+
+  unsigned long debut = millis();
+  while (WiFi.status() != WL_CONNECTED && millis() - debut < 4000) {
+    delay(200);
+    Serial.print(".");
+  }
+
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.printf("\n[Wi-Fi] Connecte ! IP : %s\n", WiFi.localIP().toString().c_str());
+  } else {
+    Serial.println("\n[Wi-Fi] Connexion differee en arriere-plan.");
+  }
+}
+
+void loop() {
+  // Lecture des capteurs (LDR en logique directe, DS18B20 asynchrone)
+  int adcLdr = analogRead(PIN_LDR);
+  capteurClim.requestTemperatures();
+  float tempBrute = capteurClim.getTempCByIndex(0);
+
+  // Mise a jour immediate des LEDs locales
+  bool climAllumee = (tempBrute > -100.0f && tempBrute <= SEUIL_TEMP_MAX);
+  digitalWrite(PIN_LED_TEMP, climAllumee ? HIGH : LOW);
+
+  bool lumiereAllumee = (adcLdr > SEUIL_LUMIERE_ON);
+  digitalWrite(PIN_LED_LIGHT, lumiereAllumee ? HIGH : LOW);
+
+  // Envoi periodique vers le serveur Render
+  if (millis() - dernierEnvoiMs >= INTERVALLE_ENVOI_MS) {
+    dernierEnvoiMs = millis();
+    verifierConnexionWiFi();
+    envoyerTelemesures(tempBrute, adcLdr);
+  }
+
+  yield();
+}
+	\end{lstlisting}
+
+	\begin{lstlisting}[language=Java, caption={Serveur Node.js (\texttt{server/index.js})}]
+/*
+ * Titre : SmartOffice - Serveur Backend Node.js / Express (MVP)
+ * Description : Ingestion CSV "temp,ldr", lissage LDR, seuils metier et API REST.
+ * Auteur : SONOUNAMETO Kafui Ted-Clovis (BFT GROUP)
+ */
+
+const express = require('express');
+const cors = require('cors');
+const path = require('path');
+
+const app = express();
+
+// Configuration des middlewares Express et des fichiers statiques
+app.use(cors());
+app.use(express.text());
+app.use(express.static(path.join(__dirname, '../web')));
+
+// Etat en memoire vive et historique de la moyenne mobile LDR
+let derniereMesure = null;
+let derniereHeureReception = 0;
+const DELAI_EXPIRATION_MS = 30000;
+const TAILLE_MOYENNE = 5;
+const histLdr = [];
+
+// Calcule la moyenne arithmetique d'un tableau numerique
+function calculerMoyenne(tableau) {
+    if (tableau.length === 0) return 0;
+    const somme = tableau.reduce((acc, val) => acc + val, 0);
+    return somme / tableau.length;
+}
+
+// Reception de la trame CSV "temp,ldr" depuis l'ESP32
+app.post('/api/measurements', (req, res) => {
+    try {
+        if (!req.body || typeof req.body !== 'string') {
+            return res.status(400).send("Corps de requete vide ou non textuel");
+        }
+
+        const elements = req.body.trim().split(',');
+        if (elements.length < 2) {
+            return res.status(400).send("Format invalide : 2 valeurs attendues (temp,ldr)");
+        }
+
+        // Traitement de la temperature (ON si <= 29.0 C, OFF sinon, INCONNU si ERR)
+        const rawTemp = elements[0].trim();
+        let valeurTemp = null;
+        let etatClim = "INCONNU";
+
+        if (rawTemp !== "ERR") {
+            const parsedTemp = parseFloat(rawTemp);
+            if (!isNaN(parsedTemp) && parsedTemp > -100.0 && parsedTemp <= 125.0) {
+                valeurTemp = parseFloat(parsedTemp.toFixed(1));
+                etatClim = valeurTemp <= 29.0 ? "ON" : "OFF";
+            }
+        }
+
+        // Traitement de la luminosite avec lissage sur 5 echantillons (ON si ADC > 1000)
+        const rawLdr = elements[1].trim();
+        let valeurLdr = null;
+        let etatLdr = "INCONNU";
+
+        if (rawLdr !== "ERR") {
+            const parsedLdr = parseInt(rawLdr, 10);
+            if (!isNaN(parsedLdr) && parsedLdr >= 0 && parsedLdr <= 4095) {
+                histLdr.push(parsedLdr);
+                if (histLdr.length > TAILLE_MOYENNE) histLdr.shift();
+                valeurLdr = Math.round(calculerMoyenne(histLdr));
+                etatLdr = valeurLdr > 1000 ? "ON" : "OFF";
+            }
+        }
+
+        // Assemblage du JSON consolide pour le frontend
+        const maintenant = Date.now();
+        derniereMesure = {
+            deviceId: "esp32-salle-1",
+            roomId: "salle-1",
+            ts: maintenant,
+            connection: "online",
+            measurements: [
+                {
+                    equipmentId: "climatiseur-1",
+                    type: "temperature",
+                    value: valeurTemp,
+                    unit: "\u00B0C",
+                    state: etatClim,
+                    confidence: valeurTemp !== null ? 0.85 : 0.0
+                },
+                {
+                    equipmentId: "lampe-1",
+                    type: "light",
+                    value: valeurLdr,
+                    unit: "ADC",
+                    state: etatLdr,
+                    confidence: valeurLdr !== null ? 0.90 : 0.0
+                }
+            ]
+        };
+
+        derniereHeureReception = maintenant;
+        res.status(201).send("OK");
+    } catch (error) {
+        console.error("[POST /api/measurements] Erreur :", error.message);
+        res.status(400).send("Format de trame invalide");
+    }
+});
+
+// Renvoie le dernier etat mesure avec detection d'obsolescence (> 30 s)
+app.get('/api/latest', (req, res) => {
+    if (!derniereMesure) {
+        return res.json({
+            message: "En attente de donnees de l'ESP32...",
+            stale: true,
+            connection: "waiting",
+            measurements: []
+        });
+    }
+
+    const tempsEcoule = Date.now() - derniereHeureReception;
+    const estObsolete = tempsEcoule > DELAI_EXPIRATION_MS;
+
+    res.json({
+        ...derniereMesure,
+        stale: estObsolete,
+        connection: estObsolete ? "offline" : "online"
+    });
+});
+
+// Sonde de disponibilite pour Render et UptimeRobot
+app.get('/api/health', (req, res) => {
+    res.json({
+        status: "up",
+        uptime: process.uptime(),
+        timestamp: Date.now(),
+        hasData: derniereMesure !== null,
+        lastDataAgeMs: derniereMesure ? (Date.now() - derniereHeureReception) : null
+    });
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+    console.log(`Serveur SmartOffice MVP operationnel sur le port ${PORT}`);
+});
+	\end{lstlisting}
+	
+	\section{Réalisation et prototypage}
+	Le prototype est assemblé sur plaque d'essai et alimenté par quatre piles de 1,5\,V raccordées à \texttt{VIN}.
+
+	\begin{figure}[htbp]
+		\centering
+		\includegraphics[width=0.85\textwidth]{rapport_images/montage_physique.jpg}
+		\caption{Montage physique du prototype MVP sur plaque d'essai.}
+		\label{fig:montage}
+	\end{figure}
+	
+	\subsection{Scénarios de validation}
+	Les tests réels ont validé toute la chaîne :
+	\begin{enumerate}
+		\item \textbf{Nominal (\texttt{"28.0,3800"}) :} code HTTP 201, LEDs GPIO 25 et 26 allumées, état \texttt{ON} sur les deux cartes.
+		\item \textbf{Surchauffe ($T > 29{,}0\,^\circ\mathrm{C}$, \texttt{"30.0,3800"}) :} extinction de la LED GPIO 25 et bascule du climatiseur à \texttt{OFF}.
+		\item \textbf{Obscurité ($\mathrm{ADC} \le 1000$, \texttt{"28.0,500"}) :} extinction de la LED GPIO 26 et bascule de l'éclairage à \texttt{OFF}.
+		\item \textbf{Panne DS18B20 (\texttt{"ERR,1200"}) :} code HTTP 201, état \texttt{INCONNU} et affichage de l'alerte \og Capteur HS \fg{}.
+	\end{enumerate}
+	
+	\section{Apports du stage}
+	Ce stage m'a permis de maîtriser l'acquisition embarquée sur ESP32 (bus 1-Wire, ADC1, alimentation \texttt{VIN}, code C++ non bloquant avec \texttt{millis()} et \texttt{snprintf}), le développement d'une API REST Node.js déployée sur Render ainsi que la gestion itérative d'un projet IoT jusqu'à la livraison d'un MVP fiable.
+	
+	\section{Difficultés rencontrées}
+	\begin{itemize}
+		\item \textbf{Erreur \texttt{-127}~$^\circ\mathrm{C}$ du DS18B20 :} corrigée par l'ajout d'une résistance de pull-up de 4,7\,k$\Omega$ entre la ligne de données et le 3,3\,V; les lectures invalides sont transmises comme \texttt{"ERR"}.
+		\item \textbf{Cadencement du firmware :} le recours à \texttt{millis()} et à la conversion asynchrone du DS18B20 maintient la boucle réactive.
+		\item \textbf{Démarrage à froid de Render :} l'écran de chargement et l'appel initial au service accompagnent le réveil du serveur avant l'affichage du tableau de bord.
+		\item \textbf{Capteurs défaillants :} les valeurs invalides sont traitées séparément, publiées comme \texttt{null} et affichées à l'état \texttt{INCONNU}, sans masquer l'autre mesure.
+	\end{itemize}
+	
+	\chapter*{Conclusion}
+	\addcontentsline{toc}{chapter}{Conclusion}
+	
+	Ce stage au sein de BFT Group a abouti à la conception, au câblage et à la validation de \textbf{SmartOffice}, un dispositif IoT portatif alimenté en 6\,V qui supervise la température et l'éclairage d'une salle. Les états sont signalés localement par deux LEDs et présentés sur un tableau de bord web hébergé sur Render.
+
+	La réalisation m'a permis de consolider mes compétences en électronique embarquée, en communication IoT et en développement fullstack, depuis l'acquisition des mesures jusqu'à leur présentation dans l'interface web.
+	
+\end{document}

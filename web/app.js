@@ -1,17 +1,12 @@
-/**
- * ============================================================================
- * PROJET SMARTOFFICE - CONTRÔLEUR FRONTEND JAVASCRIPT (VERSION MVP)
- * ============================================================================
- * Gère le Splash Screen (index.html), le Tableau de Bord (dashboard.html)
- * à 2 cartes (Climatiseur & Éclairage) et la modale "À propos".
- * ============================================================================
+/*
+ * Titre : SmartOffice - Controleur Frontend JavaScript (MVP)
+ * Description : Gere le splash screen, la mise a jour des 2 cartes et la modale A propos.
+ * Auteur : SONOUNAMETO Kafui Ted-Clovis (BFT GROUP)
  */
 
 const API_URL = "/api/latest";
 
-// ============================================================================
-// PARTIE 1 : SPLASH SCREEN (index.html)
-// ============================================================================
+// Gestion de l'ecran de chargement (index.html)
 if (document.querySelector('.splash-body')) {
     const loadingText = document.getElementById('loading-text');
 
@@ -20,7 +15,7 @@ if (document.querySelector('.splash-body')) {
         try {
             await fetch(API_URL, { cache: 'no-store' });
         } catch (error) {
-            console.log("[Splash] Serveur en cours de réveil (Cold Start Render)...");
+            console.log("[Splash] Serveur en cours de reveil...");
         }
         if (loadingText) loadingText.innerText = "Initialisation de l'interface...";
         setTimeout(() => {
@@ -31,16 +26,13 @@ if (document.querySelector('.splash-body')) {
     init();
 }
 
-// ============================================================================
-// PARTIE 2 : TABLEAU DE BORD MVP (dashboard.html)
-// ============================================================================
+// Gestion du tableau de bord MVP (dashboard.html)
 if (document.getElementById('cards')) {
-
-    // --- GESTION DE LA MODALE "À PROPOS" ---
     const aboutBtn = document.getElementById('about-btn');
     const aboutModal = document.getElementById('about-modal');
     const aboutClose = document.getElementById('about-close');
 
+    // Ouverture et fermeture de la modale A propos
     if (aboutBtn && aboutModal && aboutClose) {
         const openModal = () => {
             aboutModal.classList.add('open');
@@ -63,12 +55,7 @@ if (document.getElementById('cards')) {
         });
     }
 
-    /**
-     * Met à jour une carte d'équipement dans le DOM.
-     * @param {string} id - Identifiant data-id de la carte ('temp' ou 'light')
-     * @param {string} state - État ('ON', 'OFF', 'INCONNU')
-     * @param {string} valueText - Valeur formatée avec unité
-     */
+    // Met a jour la valeur et la classe CSS d'une carte d'equipement
     function setCardData(id, state, valueText) {
         const card = document.querySelector(`.card[data-id="${id}"]`);
         if (!card) return;
@@ -79,7 +66,7 @@ if (document.getElementById('cards')) {
         const stateTextElement = card.querySelector('.state-text');
         if (stateTextElement) stateTextElement.innerText = state;
 
-        card.classList.remove('on', 'off', 'cooling', 'unknown');
+        card.classList.remove('on', 'off', 'unknown');
         if (state === 'ON') {
             card.classList.add('on');
         } else if (state === 'OFF') {
@@ -89,9 +76,7 @@ if (document.getElementById('cards')) {
         }
     }
 
-    /**
-     * Interroge GET /api/latest toutes les secondes et actualise les 2 cartes.
-     */
+    // Interroge GET /api/latest chaque seconde et actualise l'interface
     async function fetchData() {
         const globalStatusDot = document.getElementById('global-status');
         const globalStatusText = document.getElementById('global-status-text');
@@ -104,18 +89,16 @@ if (document.getElementById('cards')) {
 
             const data = await response.json();
 
-            // --- CAS A : DONNÉES PÉRIMÉES (STALE) OU ABSENTES ---
             if (data.stale || !data.measurements || data.measurements.length === 0) {
                 if (globalStatusDot)  globalStatusDot.className = 'dot offline';
-                if (globalStatusText) globalStatusText.innerText = 'Hors ligne (Données périmées)';
-                if (alertBannerText)  alertBannerText.innerText = "⚠️ Attention : Transmission ESP32 interrompue depuis plus de 30 secondes.";
+                if (globalStatusText) globalStatusText.innerText = 'Hors ligne (Donnees perimees)';
+                if (alertBannerText)  alertBannerText.innerText = "Attention : Transmission ESP32 interrompue depuis plus de 30 secondes.";
 
-                setCardData('temp',  'INCONNU', '—');
-                setCardData('light', 'INCONNU', '—');
+                setCardData('temp',  'INCONNU', '-');
+                setCardData('light', 'INCONNU', '-');
                 return;
             }
 
-            // --- CAS B : DONNÉES FRAÎCHES ---
             if (globalStatusDot)  globalStatusDot.className = 'dot online';
             if (globalStatusText) globalStatusText.innerText = 'En ligne';
             if (lastUpdateText)   lastUpdateText.innerText = new Date().toLocaleTimeString();
@@ -126,7 +109,7 @@ if (document.getElementById('cards')) {
                 if (m.type === 'temperature') {
                     if (m.state === 'INCONNU' || m.value === null) {
                         setCardData('temp', 'INCONNU', 'Capteur HS');
-                        alertes.push("Sonde thermique (DS18B20) défaillante");
+                        alertes.push("Sonde thermique (DS18B20) defaillante");
                     } else {
                         setCardData('temp', m.state, `${m.value} ${m.unit || '°C'}`);
                     }
@@ -135,7 +118,7 @@ if (document.getElementById('cards')) {
                 if (m.type === 'light') {
                     if (m.state === 'INCONNU' || m.value === null) {
                         setCardData('light', 'INCONNU', 'Capteur HS');
-                        alertes.push("Capteur de luminosité (LDR) défaillant");
+                        alertes.push("Capteur de luminosite (LDR) defaillant");
                     } else {
                         setCardData('light', m.state, `${m.value} ${m.unit || 'ADC'}`);
                     }
@@ -144,14 +127,13 @@ if (document.getElementById('cards')) {
 
             if (alertBannerText) {
                 alertBannerText.innerText = alertes.length > 0
-                    ? `⚠️ Alerte : ${alertes.join(' | ')} !`
+                    ? `Alerte : ${alertes.join(' | ')} !`
                     : "Aucune alerte pour le moment.";
             }
-
         } catch (error) {
             if (globalStatusDot)  globalStatusDot.className = 'dot offline';
             if (globalStatusText) globalStatusText.innerText = 'Hors ligne (Serveur injoignable)';
-            if (alertBannerText)  alertBannerText.innerText = "❌ Erreur de liaison : Impossible de joindre l'API backend.";
+            if (alertBannerText)  alertBannerText.innerText = "Erreur de liaison : Impossible de joindre l'API backend.";
         }
     }
 

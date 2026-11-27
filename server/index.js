@@ -1,18 +1,7 @@
-/**
- * ============================================================================
- * PROJET SMARTOFFICE - SERVEUR BACKEND & API REST (VERSION MVP 1 SALLE)
- * ============================================================================
- * 
- * DESCRIPTION :
- * Serveur Express pour la démonstration MVP finale (1 salle, 2 capteurs) :
- * 1. Reçoit la trame CSV compacte "temp,ldr" sur POST /api/measurements.
- * 2. Gère les sentinelles d'erreur ("ERR" ou -127 / -999) -> INCONNU (value: null).
- * 3. Applique un lissage par moyenne mobile (5 échantillons) sur la LDR.
- * 4. Qualifie les états :
- *    - climatiseur-1 (temperature) : ON si temp <= 29.0°C (clim fonctionnelle), OFF si > 29.0°C, INCONNU si ERR.
- *    - lampe-1 (light)             : ON si ADC > 1000, OFF sinon, INCONNU si ERR.
- * 5. Expose GET /api/latest avec gestion du stale (> 30 s) et GET /api/health.
- * ============================================================================
+/*
+ * Titre : SmartOffice - Serveur Backend Node.js / Express (MVP)
+ * Description : Ingestion CSV "temp,ldr", lissage LDR, seuils metier et API REST.
+ * Auteur : SONOUNAMETO Kafui Ted-Clovis (BFT GROUP)
  */
 
 const express = require('express');
@@ -21,42 +10,26 @@ const path = require('path');
 
 const app = express();
 
-// ============================================================================
-// CONFIGURATION DES MIDDLEWARES
-// ============================================================================
+// Configuration des middlewares Express et des fichiers statiques
 app.use(cors());
 app.use(express.text());
 app.use(express.static(path.join(__dirname, '../web')));
 
-// ============================================================================
-// ÉTAT EN MÉMOIRE VIVE (RAM) & MOYENNE MOBILE
-// ============================================================================
+// Etat en memoire vive et historique de la moyenne mobile LDR
 let derniereMesure = null;
 let derniereHeureReception = 0;
 const DELAI_EXPIRATION_MS = 30000;
-
 const TAILLE_MOYENNE = 5;
 const histLdr = [];
 
-/**
- * Calcule la moyenne arithmétique d'un tableau de nombres.
- * @param {number[]} tableau
- * @returns {number}
- */
+// Calcule la moyenne arithmetique d'un tableau numerique
 function calculerMoyenne(tableau) {
     if (tableau.length === 0) return 0;
     const somme = tableau.reduce((acc, val) => acc + val, 0);
     return somme / tableau.length;
 }
 
-// ============================================================================
-// ROUTES DE L'API REST
-// ============================================================================
-
-/**
- * 1. POST /api/measurements
- * Format CSV attendu (2 valeurs) : "temp,ldr" (ex: "31.5,3800" ou "ERR,200")
- */
+// Reception de la trame CSV "temp,ldr" depuis l'ESP32
 app.post('/api/measurements', (req, res) => {
     try {
         if (!req.body || typeof req.body !== 'string') {
@@ -68,7 +41,7 @@ app.post('/api/measurements', (req, res) => {
             return res.status(400).send("Format invalide : 2 valeurs attendues (temp,ldr)");
         }
 
-        // --- A. TRAITEMENT DE LA TEMPÉRATURE (climatiseur-1 : ON si <= 29.0 °C) ---
+        // Traitement de la temperature (ON si <= 29.0 C, OFF sinon, INCONNU si ERR)
         const rawTemp = elements[0].trim();
         let valeurTemp = null;
         let etatClim = "INCONNU";
@@ -81,7 +54,7 @@ app.post('/api/measurements', (req, res) => {
             }
         }
 
-        // --- B. TRAITEMENT DE LA LUMINOSITÉ (lampe-1 : ON si ADC > 1000) ---
+        // Traitement de la luminosite avec lissage sur 5 echantillons (ON si ADC > 1000)
         const rawLdr = elements[1].trim();
         let valeurLdr = null;
         let etatLdr = "INCONNU";
@@ -91,13 +64,12 @@ app.post('/api/measurements', (req, res) => {
             if (!isNaN(parsedLdr) && parsedLdr >= 0 && parsedLdr <= 4095) {
                 histLdr.push(parsedLdr);
                 if (histLdr.length > TAILLE_MOYENNE) histLdr.shift();
-
                 valeurLdr = Math.round(calculerMoyenne(histLdr));
                 etatLdr = valeurLdr > 1000 ? "ON" : "OFF";
             }
         }
 
-        // --- C. ASSEMBLAGE DE LA TRAME JSON ---
+        // Assemblage du JSON consolide pour le frontend
         const maintenant = Date.now();
         derniereMesure = {
             deviceId: "esp32-salle-1",
@@ -126,17 +98,13 @@ app.post('/api/measurements', (req, res) => {
 
         derniereHeureReception = maintenant;
         res.status(201).send("OK");
-
     } catch (error) {
         console.error("[POST /api/measurements] Erreur :", error.message);
         res.status(400).send("Format de trame invalide");
     }
 });
 
-/**
- * 2. GET /api/latest
- * Renvoie le dernier état mesuré avec gestion de l'obsolescence (stale > 30 s).
- */
+// Renvoie le dernier etat mesure avec detection d'obsolescence (> 30 s)
 app.get('/api/latest', (req, res) => {
     if (!derniereMesure) {
         return res.json({
@@ -157,10 +125,7 @@ app.get('/api/latest', (req, res) => {
     });
 });
 
-/**
- * 3. GET /api/health
- * Sonde de supervision pour UptimeRobot / Render.
- */
+// Sonde de disponibilite pour Render et UptimeRobot
 app.get('/api/health', (req, res) => {
     res.json({
         status: "up",
@@ -171,14 +136,7 @@ app.get('/api/health', (req, res) => {
     });
 });
 
-// ============================================================================
-// DÉMARRAGE DU SERVEUR
-// ============================================================================
 const PORT = process.env.PORT || 3000;
-
 app.listen(PORT, () => {
-    console.log("==================================================");
-    console.log(`  Serveur SmartOffice MVP operationnel sur le port ${PORT}`);
-    console.log(`  Tableau de bord : http://localhost:${PORT}/dashboard.html`);
-    console.log("==================================================");
+    console.log(`Serveur SmartOffice MVP operationnel sur le port ${PORT}`);
 });
