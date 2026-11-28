@@ -92,14 +92,14 @@ Sa mission consiste à fournir des solutions technologiques adaptées aux réali
 
 ### 2.2 Architecture Technique du Système
 * **Couche Embarquée (Edge)** : ESP32 DevKit, DS18B20 sur bus 1-Wire (pull-up $4.7\text{ k}\Omega$), LDR sur ADC1 avec pont diviseur $10\text{ k}\Omega$, LEDs locales.
-* **Protocole de Communication** : Trame CSV `"temp,ldr35,ldr32,ldr33,ldr36,batterie"` formatée par `snprintf()` sans allocation dynamique `String`.
+* **Protocole de Communication** : Trame CSV brute `"tempC,ldr35ADC,ldr32ADC,ldr33ADC,ldr36ADC,batteryADC"`; les conversions et libellés sont produits par le serveur.
 * **Couche Backend (Node.js / Express sur Render)** :
-  * Parsing tolérant à `"ERR"` (`value: null`, `state: "INCONNU"`).
+  * Validation des lectures invalides (`value: null`, `state: "INCONNU"`).
   * Calcul des quatre états LDR et de la majorité (au moins trois valeurs supérieures à 250 ADC).
-  * Évaluation des seuils température et de majorité des quatre LDR et gestion du statut *Stale* (> 30 s).
+  * Calcul des seuils température, vote LDR et tension batterie, formatage des trois états, réponse des LEDs et statut *Stale* (> 30 s).
 * **Couche Présentation Web** :
   * Écran d'accueil (`index.html`) amortissant le *Cold Start* de Render.
-  * Tableau de bord (`dashboard.html`) à sept cartes : synthèse lumineuse, quatre LDR, climatiseur et batterie, barre d'alerte matériel HS et fenêtre modale **"À propos du projet"**.
+  * Tableau de bord (`dashboard.html`) à trois cartes : climatiseur, éclairage global et batterie, avec alertes, fenêtre modale et export des journaux.
 
 ### 2.3 Réalisation et Étapes de Développement
 * **Phase 1** : Prototypage initial sous simulateur Wokwi.

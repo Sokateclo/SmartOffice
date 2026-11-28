@@ -47,5 +47,5 @@ Ce journal suit les étapes de réalisation du prototype de supervision d'une sa
 
 - Passage à quatre LDR sur GPIO 35, 32, 33 et 36; l'état global est activé si au moins trois valeurs dépassent 250 ADC.
 - Ajout de la LED batterie chargée sur GPIO 14, allumée au-dessus de 4,10 V; la LED batterie faible reste sur GPIO 27 sous 3,40 V.
-- Adoption d'une trame à six champs et de sept cartes web : synthèse d'éclairage, quatre LDR, température et batterie.
+- Adoption d'une trame brute à six champs; le site conserve trois cartes : climatiseur, éclairage global et batterie.
 - Réduction du trafic Wi-Fi à une trame toutes les dix secondes, activation de Wi-Fi power save et conversion DS18B20 asynchrone en 10 bits.

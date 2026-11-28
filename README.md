@@ -1,52 +1,38 @@
-# SmartOffice MVP
+# SmartOffice
 
-SmartOffice est un prototype IoT portatif qui supervise la température et l'éclairage d'une salle avec quatre LDR, et estime la tension du bloc de piles. Un ESP32 transmet les mesures à un serveur Node.js; le tableau de bord présente les quatre lectures lumineuses, leur état majoritaire, la température et la batterie.
+Prototype IoT pour une salle : l'ESP32 acquiert la température DS18B20, quatre mesures ADC LDR et l'ADC du pont batterie. Il envoie ces valeurs brutes au serveur. Le serveur calcule les états, convertit et formate les mesures, puis le site affiche uniquement trois cartes : climatiseur, éclairage global et batterie.
 
-## Périmètre
+## Fonctionnement
 
-- Une salle supervisée par un ESP32 DevKit.
-- DS18B20 sur GPIO 15 pour la température.
-- Quatre LDR sur GPIO 35, 32, 33 et 36; l'état global est ON si au moins trois valeurs dépassent 250 ADC.
-- Deux LEDs locales : température sur GPIO 25 et éclairage sur GPIO 26.
-- Alimentation par quatre piles de 1,5 V (6 V) raccordées à VIN.
-- Mesure locale de la tension du bloc via GPIO 34 et un pont diviseur (10 kΩ côté batterie, 4,7 kΩ côté GND); deux LEDs signalent batterie faible (GPIO 27) et chargée (GPIO 14). La valeur affichée est une estimation non calibrée.
-- Transmission toutes les 10 secondes au format CSV `temp,ldr35,ldr32,ldr33,ldr36,batterie`.
-- Serveur Node.js / Express et tableau de bord web hébergés ensemble.
+- DS18B20 sur GPIO 15.
+- LDR sur GPIO 35, 32, 33 et 36; vote majoritaire serveur : éclairage ON si au moins trois ADC sont supérieurs à 250.
+- Entrée du pont batterie sur GPIO 34; R1 = 10 kΩ en haut, R2 = 4,7 kΩ vers GND.
+- LEDs d'état sur GPIO 25, 26, 27 et 14; l'ESP32 applique les états retournés par le serveur.
+- Alimentation : bloc de quatre piles 1,5 V vers VIN (6 V nominal).
+- Trame brute toutes les 10 secondes : `tempC,ldr35ADC,ldr32ADC,ldr33ADC,ldr36ADC,batteryADC`.
+- Seuils gérés côté serveur : climatiseur ON si T ≤ 29,0 °C; batterie faible sous 3,40 V; batterie chargée au-dessus de 4,10 V.
 
-## Règles d'état
+## Site et diagnostics
 
-| Équipement | Identifiant | État `ON` | État `OFF` |
-|---|---|---|---|
-| Climatiseur supervisé | `climatiseur-1` | T ≤ 29,0 °C | T > 29,0 °C |
-| Éclairage global | `lightingSummary` | `ON` si au moins 3 LDR dépassent 250 ADC | `OFF` si moins de 3 LDR dépassent 250 ADC |
-| `lampe-1` à `lampe-4` | `light` | Chaque équipement passe à `ON` si sa lecture dépasse 250 ADC |
-| Batterie | `batterie-1` | `FAIBLE` sous 3,40 V, `FULL` au-dessus de 4,10 V, sinon `OK` |
+Le tableau de bord n'affiche que les trois états utiles : climatiseur, éclairage global et batterie. Le bouton **Télécharger les journaux** exporte les derniers événements ESP32, serveur et navigateur en JSON.
 
-Une lecture invalide est affichée à l'état `INCONNU`. Les données sont marquées périmées après 30 secondes sans nouvelle trame.
+Les logs sont conservés en mémoire côté serveur (500 derniers événements); ils sont perdus au redémarrage du service. L'ESP32 écrit aussi les valeurs brutes et les erreurs dans le moniteur série à 115200 bauds, avec une file locale des derniers événements en attente d'envoi.
 
-## Structure du dépôt
-
-- `hardware/esp32/` : firmware et guide de câblage.
-- `server/` : API Node.js et instructions de lancement.
-- `web/` : interface du tableau de bord.
-- `docs/` : architecture, format des données, décisions et journal.
-- `rapport_stage.tex` : rapport de stage LaTeX.
-
-## Lancement local du serveur
-
-Depuis `server/`, installer les dépendances puis lancer le service :
+## Démarrage local
 
 ```sh
+cd server
 npm install
 npm start
 ```
 
-L'API écoute sur le port `3000` par défaut. La configuration réseau du firmware se trouve dans `hardware/esp32/demo_mvp.ino`.
+L'API écoute sur `http://localhost:3000` par défaut. Renseigner les identifiants Wi-Fi dans `hardware/esp32/demo_mvp.ino` avant téléversement.
 
-## Contrat API
+## Routes utiles
 
-- `POST /api/measurements` reçoit `temp,ldr35,ldr32,ldr33,ldr36,batterie`.
-- `GET /api/latest` renvoie les trois mesures et leurs états.
-- `GET /api/health` indique la disponibilité du serveur.
+- `POST /api/measurements` : reçoit les six mesures brutes et retourne les états calculés pour les LEDs.
+- `GET /api/latest` : retourne les trois mesures formatées pour le site.
+- `POST /api/logs` et `GET /api/logs?limit=500` : collecte et récupération des journaux.
+- `GET /api/health` : disponibilité du service et état de la dernière mesure.
 
-Voir [docs/architecture.md](docs/architecture.md) et [docs/data-schema.md](docs/data-schema.md) pour les détails.
+Voir [architecture](docs/architecture.md), [schéma de données](docs/data-schema.md) et le [guide de câblage](docs/materiel-reel.md).

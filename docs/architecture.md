@@ -1,39 +1,41 @@
 # Architecture SmartOffice
 
-SmartOffice supervise une salle avec un ESP32 DevKit, une sonde DS18B20, quatre photorésistances, une mesure analogique du bloc de piles et un tableau de bord web Node.js.
+Le microcontrôleur assure l'acquisition brute et la transmission. Le serveur porte les seuils, calculs, conversions, états et libellés affichés. Il retourne les états calculés à l'ESP32 pour piloter les LEDs.
 
 ```text
-DS18B20 GPIO 15 ─┐
-4 LDR GPIO 35/32/33/36 ─ ESP32 ─ Wi-Fi ─ Render / Express ─ Tableau de bord web
-Pont batterie GPIO 34 ─┘  ├─ LEDs d'état : GPIO 25, 26
-                          └─ LEDs batterie : GPIO 27, 14
+DS18B20 + 4 LDR + ADC batterie
+             │ mesures brutes toutes les 10 s
+             ▼
+ESP32 ─ HTTPS ─► Node.js / Express ─► site web : 3 cartes
+  ▲                   │                    │
+  └── états LED ◄─────┘                    └── logs récupérables en JSON
 ```
 
-## Broches et fonctions
+## Acquisition ESP32
 
-| Élément | Broche | Fonction |
-|---|---:|---|
-| DS18B20 | GPIO 15 | Température; climatiseur `ON` si T ≤ 29 °C |
-| LDR 1 à 4 | GPIO 35, 32, 33, 36 | Lectures ADC individuelles; majorité `ON` si au moins 3 valeurs > 250 |
-| LED température | GPIO 25 | État local du climatiseur |
-| LED éclairage | GPIO 26 | État majoritaire des quatre LDR |
-| Pont diviseur batterie (10 kΩ haut, 4,7 kΩ bas) | GPIO 34 | Estimation de la tension du bloc |
-| LED batterie faible | GPIO 27 | Impulsion de 150 ms toutes les 2 s sous 3,40 V |
-| LED batterie chargée | GPIO 14 | Allumée au-dessus de 4,10 V |
+| Broche | Élément | Rôle |
+|---|---|---|
+| GPIO 15 | DS18B20 | Lecture température en °C |
+| GPIO 35, 32, 33, 36 | Quatre LDR | Lectures ADC brutes |
+| GPIO 34 | Point milieu du pont batterie | Lecture ADC brute |
+| GPIO 25, 26, 27, 14 | LEDs locales | Appliquent les états retournés par le serveur |
 
-Les entrées analogiques sont échantillonnées en 12 bits. Le pont batterie partage le GND avec l'ESP32 : 10 kΩ relie le positif des piles à GPIO 34 et 4,7 kΩ relie GPIO 34 à GND. La tension affichée reste une estimation non calibrée.
+La trame `text/plain` contient les six champs `tempC,ldr35ADC,ldr32ADC,ldr33ADC,ldr36ADC,batteryADC`. Elle est émise toutes les 10 secondes. L'ESP32 ne contient pas de seuils de température, de lumière ou de batterie, ni de calcul de tension. Il conserve un petit journal d'événements en RAM et écrit mesures et erreurs dans le moniteur série.
 
-## Échange de données
+## Logique serveur
 
-Toutes les 10 secondes, l'ESP32 envoie `temp,ldr35,ldr32,ldr33,ldr36,batterie` à `POST /api/measurements`. Les valeurs LDR sont émises dans l'ordre des broches GPIO 35, 32, 33 et 36. `ERR` représente une lecture indisponible. Le serveur calcule l'état global `ON` si au moins trois lectures dépassent 250 ADC, `OFF` si moins de trois peuvent l'atteindre, et `INCONNU` si les lectures manquantes empêchent de conclure.
+- Climatiseur `ON` si T ≤ 29,0 °C.
+- Éclairage global `ON` si au moins trois LDR sur quatre dépassent 250 ADC.
+- Conversion du canal ADC batterie par le diviseur R1 = 10 kΩ et R2 = 4,7 kΩ; état faible sous 3,40 V et chargé au-dessus de 4,10 V.
+- Formatage de température, tension, états, alertes et réponse aux sorties LED.
+- Données considérées périmées après 30 secondes sans réception.
 
-Le serveur expose la dernière trame via `GET /api/latest`. Le tableau de bord présente une synthèse lumineuse, quatre lectures LDR individuelles, la température et la tension batterie, soit sept cartes.
+Le tableau de bord ne présente que les cartes climatiseur, éclairage global et batterie. Il affiche également l'état de connexion, l'heure de réception et les alertes.
 
-## Optimisation énergétique firmware
+## Journaux
 
-- Le modem Wi-Fi utilise le mode économie d'énergie (`WiFi.setSleep(true)`).
-- Les trames HTTP sont envoyées toutes les 10 secondes au lieu d'une fois par seconde, tout en restant sous le délai d'expiration serveur de 30 secondes.
-- Le DS18B20 est configuré en 10 bits et converti de façon asynchrone; la boucle n'attend pas la conversion.
-- La LED batterie faible ne s'allume que brièvement, 150 ms toutes les 2 secondes, sans `delay()` dans la boucle.
+Le serveur collecte les événements `esp32` et `web` sur `POST /api/logs`, garde les 500 derniers en mémoire et les expose sur `GET /api/logs?limit=500`. Le bouton de téléchargement du site exporte ces événements en JSON. Les journaux serveur sont perdus lors d'un redémarrage; les événements ESP32 en attente sont conservés dans une file RAM de 12 entrées et restent disponibles dans le moniteur série.
 
-Le Wi-Fi et le tableau de bord restent actifs; le firmware n'utilise donc pas le deep sleep, qui interromprait la réception continue et la liaison périodique.
+## Économie d'énergie
+
+Le Wi-Fi utilise son mode économie d'énergie. Les transmissions espacées à 10 secondes réduisent le trafic et restent sous le délai d'expiration de 30 secondes. La conversion DS18B20 est asynchrone en 10 bits; le firmware ne bloque pas la boucle avec un délai pendant les mesures.

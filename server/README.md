@@ -1,46 +1,44 @@
-# Serveur SmartOffice MVP
+# Serveur SmartOffice
 
-Le service Node.js / Express reçoit la température, les quatre lectures LDR et l'estimation de tension batterie envoyées par l'ESP32, calcule les états individuels et la majorité lumineuse, puis sert le tableau de bord web.
+Le service Node.js / Express reçoit les mesures brutes de l'ESP32, applique les seuils, calcule les trois états métier et formate les valeurs pour le tableau de bord.
 
-## Prérequis et démarrage
+## Démarrage
 
-Installer une version récente de Node.js, puis depuis ce dossier exécuter :
+Depuis ce dossier :
 
 ```sh
 npm install
 npm start
 ```
 
-Le port par défaut est `3000`; la variable d'environnement `PORT` peut le remplacer.
+Le port par défaut est `3000` (`PORT` peut le remplacer).
 
 ## API
 
 ### `POST /api/measurements`
 
-Le corps de la requête est du texte brut au format CSV `temp,ldr35,ldr32,ldr33,ldr36,batterie`, par exemple :
+Reçoit six valeurs `text/plain` au format `tempC,ldr35ADC,ldr32ADC,ldr33ADC,ldr36ADC,batteryADC`. Exemple :
 
 ```text
-28.4,1530,5.82
+26.25,180,450,620,390,2391
 ```
 
-`temp` est une température en °C. Chaque champ LDR est une lecture ADC de 0 à 4095, dans l'ordre GPIO 35, 32, 33, 36. `batterie` est une tension en volts calculée depuis le pont diviseur et affichée comme estimation non calibrée. La température ou une LDR invalide peut être transmise comme `ERR`. Une trame valide est acquittée avec HTTP 201.
+Le serveur calcule les états température, lumière et batterie, puis répond HTTP 201 avec les états à appliquer aux LEDs : `CLIM=ON;LIGHT=ON;BATTERY=OK`.
 
 ### `GET /api/latest`
 
-Retourne la dernière mesure reçue, six mesures d'équipement dans `measurements` et la synthèse `lightingSummary` :
+Retourne les trois mesures déjà formatées pour les cartes du site. Les quatre LDR sont résumées par la règle majoritaire (au moins trois ADC > 250). Les valeurs deviennent périmées après 30 secondes sans nouvelle trame.
 
-| Identifiant | Type | Règle `ON` | Règle `OFF` |
-|---|---|---|---|
-| `climatiseur-1` | `temperature` | T ≤ 29,0 °C | T > 29,0 °C |
-| `lampe-1` à `lampe-4` | `light` | `ON` si la lecture LDR correspondante est supérieure à 250 ADC, sinon `OFF` |
-| `batterie-1` | `battery` | `FAIBLE` sous 3,40 V, `FULL` au-dessus de 4,10 V, sinon `OK` |
+### Journaux
 
-`lightingSummary.state` vaut `ON` lorsque trois LDR ou plus dépassent 250 ADC et `OFF` lorsqu'elles sont moins de trois; le résultat est `INCONNU` si une lecture manquante peut changer le résultat. Une mesure invalide est publiée avec `value: null` et `state: "INCONNU"`. Les états batterie ne valident pas la précision de la tension estimée. Les données deviennent périmées après 30 secondes sans nouvelle trame.
+- `POST /api/logs` accepte un événement ou un lot JSON provenant de l'ESP32 ou du navigateur.
+- `GET /api/logs?limit=500` renvoie les événements disponibles.
+- Le tableau de bord propose un bouton de téléchargement JSON.
+- Le serveur garde les 500 derniers événements en mémoire; ils ne survivent pas au redémarrage.
+- L'ESP32 conserve une file RAM de 12 événements à transférer quand le Wi-Fi est connecté. Les mesures brutes et les erreurs s'affichent aussi dans le moniteur série à 115200 bauds.
 
 ### `GET /api/health`
 
-Renvoie l'état du processus, sa durée de fonctionnement et l'âge de la dernière mesure reçue.
+Renvoie l'état du service, l'âge de la dernière mesure et le nombre de journaux en mémoire.
 
-## Configuration du déploiement
-
-Le serveur sert également les fichiers statiques du dossier `web/`. Le firmware de l'ESP32 doit envoyer les trames vers `POST /api/measurements` à l'adresse de déploiement configurée dans `hardware/esp32/demo_mvp.ino`.
+Le serveur sert également les fichiers statiques de `web/`.

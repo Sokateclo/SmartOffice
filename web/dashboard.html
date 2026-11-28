@@ -1,6 +1,6 @@
 <!--
   Titre : SmartOffice - Tableau de bord MVP
-  Description : Tableau de bord temps réel des quatre LDR, de leur synthèse, du climatiseur et de la batterie.
+  Description : Tableau de bord temps réel du climatiseur, de l'éclairage global et de la batterie.
   Auteur : SONOUNAMETO Kafui Ted-Clovis (BFT GROUP)
 -->
 <!DOCTYPE html>
@@ -24,6 +24,7 @@
         <span id="global-status-text">Hors ligne</span>
       </div>
       <p>Derniere mise a jour : <span id="lastUpdate">-</span></p>
+      <button id="download-logs-btn" class="about-link" type="button">Télécharger les journaux</button>
       <button id="about-btn" class="about-link" type="button">A propos du projet</button>
     </div>
   </header>
@@ -42,38 +43,17 @@
       </div>
     </article>
 
-    <!-- Synthèse majoritaire des quatre LDR -->
+    <!-- Etat global calcule par le serveur a partir des quatre LDR -->
     <article class="card" data-id="light">
       <h2>
         <img src="assets/lampe.png" alt="Icone Eclairage" class="card-icon" />
         Eclairage
       </h2>
-      <p class="detail">Capteurs au-dessus de 250 : <span class="val">-</span></p>
+      <p class="detail">Etat global des quatre capteurs : <span class="val">-</span></p>
       <div class="state-container">
         <span class="state-dot"></span>
         <span class="state-text">INCONNU</span>
       </div>
-    </article>
-
-    <article class="card" data-id="ldr-1">
-      <h2><img src="assets/lampe.png" alt="" class="card-icon" />LDR 1 — GPIO 35</h2>
-      <p class="detail">Valeur ADC : <span class="val">-</span></p>
-      <div class="state-container"><span class="state-dot"></span><span class="state-text">INCONNU</span></div>
-    </article>
-    <article class="card" data-id="ldr-2">
-      <h2><img src="assets/lampe.png" alt="" class="card-icon" />LDR 2 — GPIO 32</h2>
-      <p class="detail">Valeur ADC : <span class="val">-</span></p>
-      <div class="state-container"><span class="state-dot"></span><span class="state-text">INCONNU</span></div>
-    </article>
-    <article class="card" data-id="ldr-3">
-      <h2><img src="assets/lampe.png" alt="" class="card-icon" />LDR 3 — GPIO 33</h2>
-      <p class="detail">Valeur ADC : <span class="val">-</span></p>
-      <div class="state-container"><span class="state-dot"></span><span class="state-text">INCONNU</span></div>
-    </article>
-    <article class="card" data-id="ldr-4">
-      <h2><img src="assets/lampe.png" alt="" class="card-icon" />LDR 4 — GPIO 36</h2>
-      <p class="detail">Valeur ADC : <span class="val">-</span></p>
-      <div class="state-container"><span class="state-dot"></span><span class="state-text">INCONNU</span></div>
     </article>
 
     <!-- Carte de surveillance de la batterie; tension estimee, non calibree -->

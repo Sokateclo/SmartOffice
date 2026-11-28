@@ -29,11 +29,10 @@ Pour chaque LDR, utiliser un pont diviseur : LDR entre 3,3 V et son GPIO, résis
 
 Pour mesurer le bloc de piles, câbler R1 = 10 kΩ entre le positif 6 V et GPIO 34, puis R2 = 4,7 kΩ entre GPIO 34 et GND. Le point milieu vaut environ 1,92 V pour 6 V en entrée. Vérifier le câblage avant de connecter GPIO 34.
 
-## Règles locales
+## Calculs serveur et signalisation locale
 
-- Climatiseur : LED GPIO 25 allumée si la mesure DS18B20 est valide et T ≤ 29,0 °C.
-- Éclairage : LED GPIO 26 allumée si au moins trois valeurs LDR dépassent 250 ADC.
-- Batterie faible : LED rouge GPIO 27 émet 150 ms toutes les 2 secondes si V < 3,40 V.
-- Batterie chargée : LED verte GPIO 14 allumée si V > 4,10 V.
+- Les seuils climatiseur, majorité LDR et batterie sont évalués par le serveur.
+- L'ESP32 applique les états renvoyés par le serveur aux LEDs GPIO 25, 26, 27 et 14; il ne recalcule pas ces états.
+- Lorsque le serveur retourne `BATTERY=FAIBLE`, la LED rouge GPIO 27 émet 150 ms toutes les 2 secondes.
 
-Les seuils batterie sont des consignes de démonstration; la tension calculée par l'ADC reste une estimation non calibrée et doit être rapprochée de la chimie réelle des piles.
+Les seuils batterie sont des consignes de démonstration; la tension calculée par le serveur depuis l'ADC reste une estimation non calibrée et doit être rapprochée de la chimie réelle des piles.

@@ -196,10 +196,10 @@
 	\end{itemize}
 	
 	\section{Présentation du projet SmartOffice}
-	\textbf{SmartOffice} est un système IoT portatif conçu pour superviser la température, l'éclairage d'une salle et la tension de son alimentation. Il associe un ESP32, une sonde DS18B20, quatre LDR, quatre LEDs de signalisation, un pont diviseur de batterie, une alimentation de 6\,V par quatre piles raccordées à \texttt{VIN} et un tableau de bord web connecté en Wi-Fi.
+	\textbf{SmartOffice} est un système IoT portatif conçu pour superviser la température, l'éclairage d'une salle et la tension de son alimentation. L'ESP32 acquiert les données brutes de la sonde DS18B20, des quatre LDR et du pont batterie; le serveur calcule les états. Le prototype comprend quatre LEDs de signalisation, une alimentation de 6\,V et un tableau de bord web à trois cartes.
 	
 	\section{Choix techniques et architecture}
-	L'architecture repose sur trois couches : l'ESP32 (acquisition et LEDs locales), le serveur Node.js sur Render (traitement et API REST) et le frontend web.
+	L'architecture repose sur trois couches : l'ESP32 (acquisition, transmission brute et application des retours d'état aux LEDs), le serveur Node.js sur Render (tous les calculs et l'API REST) et le frontend web (affichage des trois états formatés).
 	
 	\subsection{Le cœur du système (Edge Computing)}
 	J'ai retenu l'\textbf{ESP32 DevKit} pour son processeur double-cœur et son Wi-Fi natif. Son convertisseur \textbf{ADC1} 12 bits reste compatible avec le Wi-Fi, et son régulateur interne accepte 6\,V sur \texttt{VIN} pour délivrer 3,3\,V.
@@ -229,10 +229,10 @@
 	\end{figure}
 	
 	\subsection{L'architecture logicielle (Edge vs Cloud)}
-	L'ESP32 lit les capteurs, pilote les LEDs locales et transmet toutes les dix secondes une trame CSV \texttt{"temp,ldr35,ldr32,ldr33,ldr36,batterie"} en HTTPS POST. Le serveur \textbf{Node.js / Express} hébergé sur \textbf{Render} évalue les seuils ($T \le 29{,}0\,^\circ\mathrm{C} \rightarrow$ \texttt{ON}, majorité d'au moins trois LDR au-dessus de 250 ADC), traite les erreurs \texttt{"ERR"} en \texttt{INCONNU} et marque les données périmées après 30 secondes sans trame.
+	L'ESP32 lit les capteurs et transmet toutes les dix secondes les valeurs brutes \texttt{"tempC,ldr35ADC,ldr32ADC,ldr33ADC,ldr36ADC,batteryADC"} en HTTPS POST. Le serveur \textbf{Node.js / Express} hébergé sur \textbf{Render} effectue les conversions et traitements : seuil de température, majorité d'au moins trois LDR au-dessus de 250 ADC, estimation batterie, libellés d'affichage et états de retour des LEDs. Il traite les lectures invalides comme \texttt{INCONNU} et marque les données périmées après 30 secondes sans trame.
 	
 	\subsection{Le protocole de transport}
-	Pour éviter la fragmentation mémoire liée à \texttt{String} et au JSON embarqué, la trame CSV compacte à six champs est assemblée dans un tampon fixe avec \texttt{snprintf()}.
+	La trame CSV à six champs utilise un tampon fixe; les seuils, conversions de tension et libellés ne sont pas calculés dans le firmware.
 	
 	\subsection{Affectation des broches}
 	Le tableau~\ref{tab:broches} récapitule le câblage de l'ESP32 DevKit.
@@ -248,9 +248,9 @@
 			GPIO 15 (1-Wire) & Sonde DS18B20 & Température (+ pull-up 4,7\,k$\Omega$) \\
 			GPIO 35, 32, 33, 36 (ADC1) & Quatre photorésistances LDR & Majorité lumineuse : au moins 3 valeurs > 250 \\
 			GPIO 34 (ADC1) & Pont diviseur batterie & Estimation de tension (10\,k$\Omega$ haut, 4,7\,k$\Omega$ bas) \\
-			GPIO 25 & LED Température & Allumée si $T \le 29{,}0\,^\circ\mathrm{C}$ \\
-			GPIO 26 & LED Lumière & Allumée si au moins 3 LDR dépassent 250 ADC \\
-			GPIO 27 / 14 & LEDs batterie faible / chargée & Faible < 3,40\,V / chargée > 4,10\,V \\
+			GPIO 25 & LED Température & État renvoyé par le serveur \\
+			GPIO 26 & LED Lumière & Vote majoritaire renvoyé par le serveur \\
+			GPIO 27 / 14 & LEDs batterie faible / chargée & États batterie renvoyés par le serveur \\
 			\hline
 		\end{tabular}
 		\caption{Affectation des broches de l'ESP32 (MVP)}
@@ -258,7 +258,7 @@
 	\end{table}
 	
 	\subsection{Le Frontend}
-	L'interface web (\texttt{web/}) comprend un écran de chargement absorbant le \textit{Cold Start} de Render, un tableau de bord à sept cartes (synthèse lumineuse, quatre LDR, climatiseur et batterie) avec bandeau d'alertes, et une fenêtre modale \og À propos du projet \fg{}.
+	L'interface web (\texttt{web/}) comprend un écran de chargement absorbant le \textit{Cold Start} de Render et un tableau de bord à trois cartes (climatiseur, éclairage global et batterie), avec bandeau d'alertes, téléchargement des journaux et fenêtre modale \og À propos du projet \fg{}.
 
 	\begin{figure}[htbp]
 		\centering
@@ -295,10 +295,10 @@
 	\end{figure}
 	
 	\subsection{Scénarios de validation}
-	Les tests réels ont validé toute la chaîne :
+	Les scénarios de vérification de la chaîne sont :
 	\begin{enumerate}
 		\item \textbf{Éclairage majoritaire :} si trois lectures LDR ou plus dépassent 250 ADC, la synthèse et la LED GPIO 26 passent à \texttt{ON}.
-		\item \textbf{Éclairage minoritaire :} si moins de trois lectures dépassent 250 ADC, la synthèse passe à \texttt{OFF}; chaque valeur reste visible sur sa carte LDR.
+		\item \textbf{Éclairage minoritaire :} si moins de trois lectures dépassent 250 ADC, la synthèse et la LED GPIO 26 passent à \texttt{OFF}; le site conserve une seule carte d’éclairage global.
 		\item \textbf{Surveillance batterie :} sous 3,40\,V, la LED GPIO 27 clignote brièvement; au-dessus de 4,10\,V, la LED GPIO 14 s'allume.
 		\item \textbf{Capteur invalide :} une valeur \texttt{ERR} est publiée en \texttt{INCONNU} sans invalider les autres mesures de la trame.
 	\end{enumerate}
@@ -307,11 +307,14 @@
 	Ce stage m'a permis de maîtriser l'acquisition embarquée sur ESP32 (bus 1-Wire, ADC1, alimentation \texttt{VIN}, code C++ non bloquant avec \texttt{millis()} et \texttt{snprintf}), le développement d'une API REST Node.js déployée sur Render ainsi que la gestion itérative d'un projet IoT jusqu'à la livraison d'un MVP fiable.
 	
 	\section{Stratégies d'optimisation énergétique}
-	La consommation est réduite en espaçant les transmissions réseau : l'ESP32 envoie une trame toutes les dix secondes au lieu d'une fois par seconde, tout en restant compatible avec le délai d'expiration de 30 secondes du serveur. Le mode d'économie d'énergie Wi-Fi est activé pour laisser la radio en sommeil entre les échanges.
+	La consommation est réduite en espaçant les transmissions réseau : l'ESP32 envoie une trame brute toutes les dix secondes, sous le délai d'expiration de 30 secondes. Le mode d'économie d'énergie Wi-Fi laisse la radio en sommeil entre les échanges.
 
-	La conversion du DS18B20 est asynchrone et sa résolution est réglée à 10 bits, ce qui raccourcit le temps de mesure sans bloquer la boucle. Enfin, la LED d'alerte batterie faible n'est activée que 150\,ms toutes les deux secondes. Le système reste éveillé pour conserver les mesures locales et la connexion périodique au tableau de bord; il n'utilise pas le mode deep sleep.
+	La conversion du DS18B20 est asynchrone et sa résolution est réglée à 10 bits, ce qui raccourcit le temps de mesure sans bloquer la boucle. La LED batterie faible n'est activée que 150\,ms toutes les deux secondes à partir de l'état calculé par le serveur. Le système reste éveillé pour la mesure continue et le pilotage local; il n'utilise pas le mode deep sleep.
 
-	\section{Difficultés rencontrées}
+	\section{Journalisation et diagnostic}
+Le moniteur série affiche les mesures brutes, les changements de connexion Wi-Fi et les réponses HTTP à 115200 bauds. Le serveur enregistre chaque trame avec les quatre valeurs LDR et les états calculés; le navigateur journalise les échecs d’accès à l’API. Les journaux conservés côté serveur sont téléchargeables depuis le tableau de bord ou via \texttt{/api/logs?limit=500}. Ils sont gardés en mémoire et sont réinitialisés au redémarrage du service.\par
+
+\section{Difficultés rencontrées}
 	\begin{itemize}
 		\item \textbf{Erreur \texttt{-127}~$^\circ\mathrm{C}$ du DS18B20 :} corrigée par l'ajout d'une résistance de pull-up de 4,7\,k$\Omega$ entre la ligne de données et le 3,3\,V; les lectures invalides sont transmises comme \texttt{"ERR"}.
 		\item \textbf{Cadencement du firmware :} le recours à \texttt{millis()} et à la conversion asynchrone du DS18B20 maintient la boucle réactive.

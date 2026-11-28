@@ -23,14 +23,13 @@ GPIO 32, 33, 35 et 36, ainsi que GPIO 34, sont lus comme entrées analogiques 12
 
 ## Règles de signalisation
 
-- La LED de température sur GPIO 25 s'allume pour une mesure valide lorsque T ≤ 29,0 °C.
-- La LED d'éclairage sur GPIO 26 s'allume si au moins 3 des 4 LDR dépassent 250 ADC.
-- Si la tension estimée descend sous 3,40 V, la LED rouge sur GPIO 27 émet une impulsion de 150 ms toutes les 2 secondes.
-- Si la tension estimée dépasse 4,10 V, la LED verte sur GPIO 14 s'allume.
-- Une lecture invalide du DS18B20 est transmise comme `ERR` et n'allume pas la LED de température.
+- Le serveur calcule les états de température, d'éclairage majoritaire et de batterie, puis les retourne dans la réponse HTTP.
+- L'ESP32 applique les états reçus aux LEDs GPIO 25, 26, 27 et 14; il ne compare pas les capteurs aux seuils.
+- La LED faible clignote 150 ms toutes les 2 secondes lorsque le serveur renvoie `BATTERY=FAIBLE`.
+- Une lecture invalide du DS18B20 (valeur sentinelle `-127 °C`) est transmise telle quelle; le serveur la rejette et renvoie un état inconnu.
 
 ## Firmware
 
-Ouvrir `demo_mvp.ino` dans l'IDE Arduino, installer les bibliothèques OneWire et DallasTemperature, puis renseigner le SSID et le mot de passe Wi-Fi. Le firmware transmet toutes les 10 secondes la trame `temp,ldr35,ldr32,ldr33,ldr36,batterie`. La valeur batterie est une estimation issue de la conversion ADC, pas une mesure calibrée.
+Ouvrir `demo_mvp.ino` dans l'IDE Arduino, installer les bibliothèques OneWire et DallasTemperature, puis renseigner le SSID et le mot de passe Wi-Fi. Le firmware transmet toutes les 10 secondes les valeurs brutes `tempC,ldr35ADC,ldr32ADC,ldr33ADC,ldr36ADC,batteryADC`. Le serveur calcule l'estimation de tension, les états et les libellés. Le moniteur série à 115200 bauds affiche les valeurs brutes, les réponses HTTP et les erreurs; les événements ESP32 sont transférés à `/api/logs` quand le réseau est disponible.
 
 Respecter la polarité du bloc de piles et vérifier le câblage hors tension avant de mettre le prototype sous tension. Ne pas placer la résistance de 4,7 kΩ côté positif avec la résistance de 10 kΩ vers GND : dans cette configuration, 6 V produiraient environ 4,08 V sur GPIO 34.
