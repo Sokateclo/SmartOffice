@@ -1,6 +1,6 @@
 /*
  * Titre : SmartOffice - Serveur Backend Node.js / Express (MVP)
- * Description : Ingestion CSV "temp,ldr", lissage LDR, seuils metier et API REST.
+ * Description : Ingestion CSV "temp,ldr,batterie", lissage LDR, seuils metier et API REST.
  * Auteur : SONOUNAMETO Kafui Ted-Clovis (BFT GROUP)
  */
 
@@ -29,7 +29,7 @@ function calculerMoyenne(tableau) {
     return somme / tableau.length;
 }
 
-// Reception de la trame CSV "temp,ldr" depuis l'ESP32
+// Reception de la trame CSV "temp,ldr,batterie" depuis l'ESP32
 app.post('/api/measurements', (req, res) => {
     try {
         if (!req.body || typeof req.body !== 'string') {
@@ -37,8 +37,8 @@ app.post('/api/measurements', (req, res) => {
         }
 
         const elements = req.body.trim().split(',');
-        if (elements.length < 2) {
-            return res.status(400).send("Format invalide : 2 valeurs attendues (temp,ldr)");
+        if (elements.length < 2 || elements.length > 3) {
+            return res.status(400).send("Format invalide : valeurs attendues (temp,ldr[,batterie])");
         }
 
         // Traitement de la temperature (ON si <= 29.0 C, OFF sinon, INCONNU si ERR)
@@ -69,6 +69,20 @@ app.post('/api/measurements', (req, res) => {
             }
         }
 
+        // Tension estimee du bloc de piles; ERR ou champ absent => INCONNU.
+        // La valeur reste explicitement non calibree pour le tableau de bord.
+        const rawBatterie = elements.length === 3 ? elements[2].trim() : "ERR";
+        let valeurBatterie = null;
+        let etatBatterie = "INCONNU";
+
+        if (rawBatterie !== "ERR" && rawBatterie !== "") {
+            const parsedBatterie = Number(rawBatterie);
+            if (Number.isFinite(parsedBatterie) && parsedBatterie >= 0 && parsedBatterie <= 20) {
+                valeurBatterie = parseFloat(parsedBatterie.toFixed(2));
+                etatBatterie = valeurBatterie < 3.4 && valeurBatterie > 2.0 ? "LOW" : "UNVERIFIED";
+            }
+        }
+
         // Assemblage du JSON consolide pour le frontend
         const maintenant = Date.now();
         derniereMesure = {
@@ -92,6 +106,14 @@ app.post('/api/measurements', (req, res) => {
                     unit: "ADC",
                     state: etatLdr,
                     confidence: valeurLdr !== null ? 0.90 : 0.0
+                },
+                {
+                    equipmentId: "batterie-1",
+                    type: "battery",
+                    value: valeurBatterie,
+                    unit: "V",
+                    state: etatBatterie,
+                    confidence: valeurBatterie !== null ? 0.20 : 0.0
                 }
             ]
         };

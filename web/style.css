@@ -183,6 +183,10 @@ header {
 .card.off .state-dot { background-color: var(--off); }
 .card.off .state-text { color: var(--off); }
 
+/* Alerte de batterie faible (valeur estimee) */
+.card.low .state-dot { background-color: var(--offline); }
+.card.low .state-text { color: var(--offline); }
+
 /* État INCONNU : Incertain ou capteur déconnecté (Jaune/Orange) */
 .card.unknown .state-dot { background-color: var(--unknown); }
 .card.unknown .state-text { color: var(--unknown); }

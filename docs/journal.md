@@ -35,3 +35,9 @@ Ce journal suit les étapes de réalisation du prototype de supervision d'une sa
 - Validation du seuil climatiseur : `ON` si T ≤ 29,0 °C et `OFF` si T > 29,0 °C.
 - Validation du seuil d'éclairage : `ON` si ADC > 1000 et `OFF` si ADC ≤ 1000.
 - Vérification de la transmission vers le serveur, de l'affichage des deux équipements et du signalement d'une mesure invalide.
+
+## 28 novembre 2026 — Affichage de l'estimation batterie
+
+- Ajout d'une lecture analogique du bloc de piles sur GPIO 34, avec un pont diviseur de 10 kΩ côté batterie et 4,7 kΩ côté GND.
+- Extension de la trame CSV à `temp,ldr,batterie` et ajout d'une troisième carte au tableau de bord.
+- L'estimation est signalée comme non calibrée; le serveur conserve la compatibilité avec les trames à deux champs.

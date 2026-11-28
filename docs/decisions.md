@@ -10,7 +10,7 @@ Ce registre conserve les choix structurants du MVP et leur justification.
 | D4 | LDR sur GPIO 35 avec une résistance de 10 kΩ vers GND | Le pont diviseur produit une valeur ADC croissante avec l'éclairement; l'unité reste ADC, sans conversion non étalonnée en lux. |
 | D5 | Deux LEDs locales sur GPIO 25 et GPIO 26 | Elles signalent respectivement l'état de température et l'état de luminosité. |
 | D6 | Alimentation portative par quatre piles de 1,5 V raccordées à VIN | Le bloc fournit 6 V au prototype. |
-| D7 | Transmission compacte en CSV `temp,ldr` | Le format texte réduit le travail de sérialisation sur le microcontrôleur et reste simple à traiter côté serveur. |
+| D7 | Transmission compacte en CSV `temp,ldr,batterie` | Le format texte réduit le travail de sérialisation sur le microcontrôleur et reste simple à traiter côté serveur; la tension batterie est marquée comme estimation non calibrée. |
 | D8 | Boucle embarquée non bloquante avec `millis()` | Le cadencement permet de lire les capteurs, d'actualiser les LEDs et de transmettre les données sans immobiliser durablement la boucle. |
 | D9 | Traitement indépendant des capteurs invalides | Une valeur invalide produit `null` et `INCONNU` pour l'équipement concerné, tout en conservant l'autre mesure. |
 | D10 | Moyenne mobile de cinq échantillons LDR | Le lissage atténue les variations ponctuelles de la mesure ADC. |

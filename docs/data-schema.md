@@ -1,37 +1,42 @@
 # Schéma de données — SmartOffice MVP
 
-Le protocole relie l'ESP32 au serveur Node.js, puis le serveur au tableau de bord web. Il ne transporte que les mesures de température et de luminosité d'une salle.
+L'ESP32 transmet les mesures au serveur Node.js, qui les expose ensuite au tableau de bord. La trame courante contient la température, la lecture LDR et une estimation non calibrée de la tension batterie.
 
 ## Trame ESP32 vers serveur
 
-L'ESP32 envoie une requête `POST /api/measurements` avec le type de contenu `text/plain`. Le corps suit le format CSV suivant, dans cet ordre :
+L'ESP32 envoie une requête `POST /api/measurements` avec le type de contenu `text/plain`. Le format courant est :
 
 ```text
-temp,ldr
+temp,ldr,batterie
 ```
 
 Exemple :
 
 ```text
-28.4,1530
+28.4,1530,5.82
 ```
 
-`temp` est la température en °C. `ldr` est une valeur entière ADC comprise entre 0 et 4095, lue sur GPIO 35. Le firmware envoie `ERR` dans le champ `temp` lorsque le DS18B20 ne fournit pas une mesure valide. Une trame de mesure valide est acceptée avec le statut HTTP 201.
+- `temp` : température en °C; `ERR` indique une lecture DS18B20 invalide.
+- `ldr` : valeur ADC entière de 0 à 4095, lue sur GPIO 35.
+- `batterie` : tension calculée en volts depuis GPIO 34. C'est une estimation non calibrée dépendant du pont diviseur; elle ne doit pas être considérée comme une mesure de précision.
+
+Le serveur accepte aussi l'ancien format `temp,ldr`. Dans ce cas, la mesure batterie est publiée comme `null` et `INCONNU`. Une trame valide est acquittée avec HTTP 201.
 
 ## États des équipements
 
-Le serveur applique les règles suivantes. La température est évaluée sur la mesure reçue; la LDR est évaluée sur la moyenne mobile des cinq dernières valeurs valides.
+La température est évaluée à chaque trame; la LDR utilise la moyenne mobile des cinq dernières valeurs valides.
 
-| Identifiant | Type | Valeur et unité | État `ON` | État `OFF` |
-|---|---|---|---|---|
-| `climatiseur-1` | `temperature` | Température en °C | T ≤ 29,0 °C | T > 29,0 °C |
-| `lampe-1` | `light` | Valeur ADC | ADC > 1000 | ADC ≤ 1000 |
+| Identifiant | Type | Valeur | État |
+|---|---|---|---|
+| `climatiseur-1` | `temperature` | °C | `ON` si T ≤ 29,0 °C; `OFF` si T > 29,0 °C |
+| `lampe-1` | `light` | ADC | `ON` si ADC > 1000; `OFF` si ADC ≤ 1000 |
+| `batterie-1` | `battery` | V estimés | `LOW` si 2,0 V < V < 3,4 V; sinon `UNVERIFIED` |
 
-Une mesure invalide produit `value: null` et `state: "INCONNU"` pour l'équipement concerné. Les deux équipements sont traités séparément.
+Une valeur invalide ou absente produit `value: null` et `state: "INCONNU"` pour la mesure concernée. Les états `LOW` et `UNVERIFIED` ne certifient pas l'exactitude de la tension.
 
 ## Réponse du serveur
 
-`GET /api/latest` retourne un objet JSON de la forme suivante :
+`GET /api/latest` retourne notamment :
 
 ```json
 {
@@ -56,20 +61,17 @@ Une mesure invalide produit `value: null` et `state: "INCONNU"` pour l'équipeme
       "unit": "ADC",
       "state": "ON",
       "confidence": 0.9
+    },
+    {
+      "equipmentId": "batterie-1",
+      "type": "battery",
+      "value": 5.82,
+      "unit": "V",
+      "state": "UNVERIFIED",
+      "confidence": 0.2
     }
   ]
 }
 ```
 
-`ts` est l'horodatage Unix en millisecondes. `stale` passe à `true` et `connection` à `"offline"` après plus de 30 secondes sans nouvelle trame. Les mesures périmées ne doivent pas être interprétées comme un état `OFF`.
-
-## Attributs d'une mesure
-
-| Attribut | Type | Description |
-|---|---|---|
-| `equipmentId` | chaîne | `climatiseur-1` ou `lampe-1` |
-| `type` | chaîne | `temperature` ou `light` |
-| `value` | nombre ou `null` | Valeur mesurée ou absence de mesure valide |
-| `unit` | chaîne | `°C` pour la température, `ADC` pour la LDR |
-| `state` | chaîne | `ON`, `OFF` ou `INCONNU` |
-| `confidence` | nombre | Indicateur associé à la validité de la mesure |
+`ts` est l'horodatage Unix en millisecondes. `stale` passe à `true` et `connection` à `"offline"` après plus de 30 secondes sans nouvelle trame.

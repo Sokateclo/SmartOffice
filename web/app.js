@@ -56,7 +56,7 @@ if (document.getElementById('cards')) {
     }
 
     // Met a jour la valeur et la classe CSS d'une carte d'equipement
-    function setCardData(id, state, valueText) {
+    function setCardData(id, state, valueText, displayState = state) {
         const card = document.querySelector(`.card[data-id="${id}"]`);
         if (!card) return;
 
@@ -64,13 +64,15 @@ if (document.getElementById('cards')) {
         if (valElement) valElement.innerText = valueText;
 
         const stateTextElement = card.querySelector('.state-text');
-        if (stateTextElement) stateTextElement.innerText = state;
+        if (stateTextElement) stateTextElement.innerText = displayState;
 
-        card.classList.remove('on', 'off', 'unknown');
+        card.classList.remove('on', 'off', 'low', 'unknown');
         if (state === 'ON') {
             card.classList.add('on');
         } else if (state === 'OFF') {
             card.classList.add('off');
+        } else if (state === 'LOW') {
+            card.classList.add('low');
         } else {
             card.classList.add('unknown');
         }
@@ -96,6 +98,7 @@ if (document.getElementById('cards')) {
 
                 setCardData('temp',  'INCONNU', '-');
                 setCardData('light', 'INCONNU', '-');
+                setCardData('battery', 'INCONNU', '-');
                 return;
             }
 
@@ -121,6 +124,21 @@ if (document.getElementById('cards')) {
                         alertes.push("Capteur de luminosite (LDR) defaillant");
                     } else {
                         setCardData('light', m.state, `${m.value} ${m.unit || 'ADC'}`);
+                    }
+                }
+
+                if (m.type === 'battery') {
+                    if (m.state === 'INCONNU' || m.value === null || !Number.isFinite(Number(m.value))) {
+                        setCardData('battery', 'INCONNU', 'Indisponible');
+                    } else {
+                        const displayState = m.state === 'LOW' ? 'FAIBLE (ESTIMÉE)' : 'À VÉRIFIER';
+                        setCardData(
+                            'battery',
+                            m.state,
+                            `${Number(m.value).toFixed(2)} ${m.unit || 'V'}`,
+                            displayState
+                        );
+                        if (m.state === 'LOW') alertes.push('Batterie faible (tension estimée)');
                     }
                 }
             });

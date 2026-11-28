@@ -1,6 +1,6 @@
 /*
  * Titre : SmartOffice - Firmware ESP32 MVP (1 salle)
- * Description : Lecture DS18B20 (GPIO 15) et LDR (GPIO 35), pilotage LEDs et envoi CSV "temp,ldr".
+ * Description : Lecture DS18B20 (GPIO 15), LDR (GPIO 35), batterie (GPIO 34), LEDs et CSV.
  * Auteur : SONOUNAMETO Kafui Ted-Clovis (BFT GROUP)
  */
 
@@ -19,8 +19,17 @@ const unsigned long INTERVALLE_ENVOI_MS = 1000;
 // Affectation des broches ESP32 DevKit
 const int PIN_DS18B20   = 15;
 const int PIN_LDR       = 35;
+const int PIN_BATTERIE  = 34;
 const int PIN_LED_TEMP  = 25;
 const int PIN_LED_LIGHT = 26;
+
+// Pont batterie a recabler avant utilisation : 10 kOhm en haut, 4.7 kOhm en bas.
+// R1 : batterie+ -> GPIO 34 ; R2 : GPIO 34 -> GND.
+const float R1_KOHM = 10.0f;
+const float R2_KOHM = 4.7f;
+const float SEUIL_BATTERIE_FAIBLE_V = 3.4f;
+const float TENSION_BATTERIE_MIN_V = 2.0f;
+const unsigned long INTERVALLE_CLIGNOTEMENT_BATTERIE_MS = 150;
 
 // Seuils metier (clim ON si <= 29.0 C, lumiere ON si ADC > 1000)
 const float SEUIL_TEMP_MAX   = 29.0f;
@@ -31,6 +40,8 @@ OneWire oneWire(PIN_DS18B20);
 DallasTemperature capteurClim(&oneWire);
 unsigned long dernierEnvoiMs = 0;
 unsigned long dernierEssaiWiFiMs = 0;
+unsigned long dernierClignotementBatterieMs = 0;
+bool etatClignotementBatterie = false;
 
 // Reconnexion Wi-Fi asynchrone toutes les 10 secondes
 void verifierConnexionWiFi() {
@@ -43,8 +54,8 @@ void verifierConnexionWiFi() {
   }
 }
 
-// Formate et envoie la trame CSV "temp,ldr" sans allocation String
-void envoyerTelemesures(float tempC, int adcLdr) {
+// Formate et envoie la trame CSV "temp,ldr,batterie" sans allocation String
+void envoyerTelemesures(float tempC, int adcLdr, float tensionBat) {
   if (WiFi.status() != WL_CONNECTED) {
     Serial.println("[HTTP] Envoi ignore : Wi-Fi non connecte.");
     return;
@@ -70,8 +81,8 @@ void envoyerTelemesures(float tempC, int adcLdr) {
     snprintf(strTemp, sizeof(strTemp), "%.1f", tempC);
   }
 
-  char payload[32];
-  snprintf(payload, sizeof(payload), "%s,%d", strTemp, adcLdr);
+  char payload[50];
+  snprintf(payload, sizeof(payload), "%s,%d,%.2f", strTemp, adcLdr, tensionBat);
 
   int httpCode = http.POST(payload);
   if (httpCode > 0) {
@@ -94,6 +105,7 @@ void setup() {
   digitalWrite(PIN_LED_LIGHT, LOW);
 
   pinMode(PIN_LDR, INPUT);
+  pinMode(PIN_BATTERIE, INPUT);
   analogReadResolution(12);
 
   // Lecture asynchrone du DS18B20 pour ne pas bloquer loop()
@@ -125,7 +137,26 @@ void loop() {
 
   // Mise a jour immediate des LEDs locales
   bool climAllumee = (tempBrute > -100.0f && tempBrute <= SEUIL_TEMP_MAX);
-  digitalWrite(PIN_LED_TEMP, climAllumee ? HIGH : LOW);
+
+  // Mesure de la batterie via le pont diviseur externe.
+  int adcBatterie = analogRead(PIN_BATTERIE);
+  float tensionLue = (adcBatterie / 4095.0f) * 3.3f;
+  float rapportPont = R2_KOHM / (R1_KOHM + R2_KOHM);
+  float tensionBatterie = tensionLue / rapportPont;
+
+  // En cas de batterie faible, la LED température clignote sans bloquer loop().
+  bool batterieFaible = tensionBatterie < SEUIL_BATTERIE_FAIBLE_V &&
+                         tensionBatterie > TENSION_BATTERIE_MIN_V;
+  if (batterieFaible) {
+    if (millis() - dernierClignotementBatterieMs >= INTERVALLE_CLIGNOTEMENT_BATTERIE_MS) {
+      dernierClignotementBatterieMs = millis();
+      etatClignotementBatterie = !etatClignotementBatterie;
+    }
+    digitalWrite(PIN_LED_TEMP, etatClignotementBatterie ? HIGH : LOW);
+  } else {
+    etatClignotementBatterie = false;
+    digitalWrite(PIN_LED_TEMP, climAllumee ? HIGH : LOW);
+  }
 
   bool lumiereAllumee = (adcLdr > SEUIL_LUMIERE_ON);
   digitalWrite(PIN_LED_LIGHT, lumiereAllumee ? HIGH : LOW);
@@ -133,8 +164,10 @@ void loop() {
   // Envoi periodique vers le serveur Render
   if (millis() - dernierEnvoiMs >= INTERVALLE_ENVOI_MS) {
     dernierEnvoiMs = millis();
+    Serial.printf("[Batterie] %.2f V%s\n", tensionBatterie,
+                  batterieFaible ? " (faible)" : "");
     verifierConnexionWiFi();
-    envoyerTelemesures(tempBrute, adcLdr);
+    envoyerTelemesures(tempBrute, adcLdr, tensionBatterie);
   }
 
   yield();
