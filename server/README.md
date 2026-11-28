@@ -33,7 +33,7 @@ Retourne la dernière mesure reçue et trois éléments dans `measurements` :
 |---|---|---|---|
 | `climatiseur-1` | `temperature` | T ≤ 29,0 °C | T > 29,0 °C |
 | `lampe-1` | `light` | ADC > 1000 | ADC ≤ 1000 |
-| `batterie-1` | `battery` | Estimation entre 2,0 V et 3,4 V : état `LOW` | Autres valeurs valides : état `UNVERIFIED` |
+| `batterie-1` | `battery` | Estimation entre 2,0 V et 3,4 V : état `FAIBLE` | Autres valeurs valides : état `UNVERIFIED` |
 
 La valeur de luminosité publiée est la moyenne mobile des cinq dernières lectures valides. Une mesure invalide est renvoyée avec `value: null` et `state: "INCONNU"`. Les états de batterie ne valident pas la précision de la tension estimée. Les données deviennent périmées après 30 secondes sans nouvelle trame.
 

@@ -30,9 +30,9 @@ La température est évaluée à chaque trame; la LDR utilise la moyenne mobile 
 |---|---|---|---|
 | `climatiseur-1` | `temperature` | °C | `ON` si T ≤ 29,0 °C; `OFF` si T > 29,0 °C |
 | `lampe-1` | `light` | ADC | `ON` si ADC > 1000; `OFF` si ADC ≤ 1000 |
-| `batterie-1` | `battery` | V estimés | `LOW` si 2,0 V < V < 3,4 V; sinon `UNVERIFIED` |
+| `batterie-1` | `battery` | V estimés | `FAIBLE` si 2,0 V < V < 3,4 V; sinon `UNVERIFIED` |
 
-Une valeur invalide ou absente produit `value: null` et `state: "INCONNU"` pour la mesure concernée. Les états `LOW` et `UNVERIFIED` ne certifient pas l'exactitude de la tension.
+Une valeur invalide ou absente produit `value: null` et `state: "INCONNU"` pour la mesure concernée. Les états `FAIBLE` et `UNVERIFIED` ne certifient pas l'exactitude de la tension.
 
 ## Réponse du serveur
 

@@ -79,7 +79,7 @@ app.post('/api/measurements', (req, res) => {
             const parsedBatterie = Number(rawBatterie);
             if (Number.isFinite(parsedBatterie) && parsedBatterie >= 0 && parsedBatterie <= 20) {
                 valeurBatterie = parseFloat(parsedBatterie.toFixed(2));
-                etatBatterie = valeurBatterie < 3.4 && valeurBatterie > 2.0 ? "LOW" : "UNVERIFIED";
+                etatBatterie = valeurBatterie < 3.4 && valeurBatterie > 2.0 ? "FAIBLE" : "UNVERIFIED";
             }
         }
 

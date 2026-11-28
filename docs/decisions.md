@@ -11,6 +11,8 @@ Ce registre conserve les choix structurants du MVP et leur justification.
 | D5 | Deux LEDs locales sur GPIO 25 et GPIO 26 | Elles signalent respectivement l'état de température et l'état de luminosité. |
 | D6 | Alimentation portative par quatre piles de 1,5 V raccordées à VIN | Le bloc fournit 6 V au prototype. |
 | D7 | Transmission compacte en CSV `temp,ldr,batterie` | Le format texte réduit le travail de sérialisation sur le microcontrôleur et reste simple à traiter côté serveur; la tension batterie est marquée comme estimation non calibrée. |
+
+La signalisation batterie utilise une LED dédiée sur GPIO 27 : une impulsion non bloquante de 150 ms toutes les 2 secondes lorsque l'estimation est inférieure à 3,4 V et supérieure à 2,0 V.
 | D8 | Boucle embarquée non bloquante avec `millis()` | Le cadencement permet de lire les capteurs, d'actualiser les LEDs et de transmettre les données sans immobiliser durablement la boucle. |
 | D9 | Traitement indépendant des capteurs invalides | Une valeur invalide produit `null` et `INCONNU` pour l'équipement concerné, tout en conservant l'autre mesure. |
 | D10 | Moyenne mobile de cinq échantillons LDR | Le lissage atténue les variations ponctuelles de la mesure ADC. |

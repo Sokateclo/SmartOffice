@@ -40,4 +40,5 @@ Ce journal suit les étapes de réalisation du prototype de supervision d'une sa
 
 - Ajout d'une lecture analogique du bloc de piles sur GPIO 34, avec un pont diviseur de 10 kΩ côté batterie et 4,7 kΩ côté GND.
 - Extension de la trame CSV à `temp,ldr,batterie` et ajout d'une troisième carte au tableau de bord.
+- Ajout d'une LED d'alerte dédiée sur GPIO 27, activée par une impulsion non bloquante de 150 ms toutes les 2 secondes lorsque la tension estimée est faible.
 - L'estimation est signalée comme non calibrée; le serveur conserve la compatibilité avec les trames à deux champs.

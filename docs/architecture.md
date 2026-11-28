@@ -1,6 +1,6 @@
 # Architecture technique — SmartOffice MVP
 
-SmartOffice supervise la température et l'éclairage d'une salle. Le prototype comprend un ESP32 DevKit, une sonde DS18B20, une photorésistance LDR, deux LEDs de signalisation et un serveur web.
+SmartOffice supervise la température et l'éclairage d'une salle et fournit une estimation de la tension du bloc de piles. Le prototype comprend un ESP32 DevKit, une sonde DS18B20, une photorésistance LDR, deux LEDs d'état, une LED d'alerte batterie et un serveur web.
 
 ```text
 DS18B20 (GPIO 15) ─┐                         ┌─ LED température (GPIO 25)
@@ -18,9 +18,10 @@ LDR (GPIO 35) ─────┘                         └─ LED éclairage (
 | LED température | GPIO 25 | Allumée lorsque la température valide est inférieure ou égale à 29,0 °C |
 | LED éclairage | GPIO 26 | Allumée lorsque la valeur LDR dépasse 1000 ADC |
 | Bloc de quatre piles de 1,5 V | VIN | Alimentation portative de 6 V |
-| Pont diviseur de batterie (10 kΩ en haut, 4,7 kΩ en bas) | GPIO 34 (ADC1) | Mesure locale de la tension du bloc; la LED température clignote sous 3,4 V |
+| Pont diviseur de batterie (10 kΩ en haut, 4,7 kΩ en bas) | GPIO 34 (ADC1) | Estimation locale de la tension du bloc |
+| LED rouge d'alerte batterie avec résistance de 220 Ω | GPIO 27 | Impulsion de 150 ms toutes les 2 secondes sous 3,4 V |
 
-La LDR est câblée en pont diviseur avec la photorésistance vers 3,3 V et la résistance de 10 kΩ vers GND. Le pont de mesure de batterie partage le GND : 10 kΩ relie le positif des piles à GPIO 34 et 4,7 kΩ relie GPIO 34 à GND. L'ESP32 lit les entrées et met à jour les deux LEDs localement; l'alerte batterie clignotante prend temporairement priorité sur l'indication de température.
+La LDR est câblée en pont diviseur avec la photorésistance vers 3,3 V et la résistance de 10 kΩ vers GND. Le pont de mesure de batterie partage le GND : 10 kΩ relie le positif des piles à GPIO 34 et 4,7 kΩ relie GPIO 34 à GND. L'ESP32 lit les entrées et met à jour les deux LEDs d'état localement. La LED batterie dédiée émet une impulsion non bloquante en cas de tension estimée faible.
 
 ## Communication et serveur
 
@@ -30,7 +31,7 @@ Une fois par seconde, l'ESP32 transmet une trame texte CSV `temp,ldr,batterie` �
 |---|---|---|
 | Climatiseur supervisé | `climatiseur-1` | `ON` si T ≤ 29,0 °C; `OFF` si T > 29,0 °C |
 | Éclairage supervisé | `lampe-1` | `ON` si ADC > 1000; `OFF` si ADC ≤ 1000 |
-| Batterie | `batterie-1` | Affiche la tension estimée; état `LOW` sous 3,4 V (au-dessus de 2,0 V), sinon `UNVERIFIED` |
+| Batterie | `batterie-1` | Affiche la tension estimée; état `FAIBLE` sous 3,4 V (au-dessus de 2,0 V), sinon `UNVERIFIED` |
 
 Une valeur invalide est publiée comme `null` avec l'état `INCONNU`. Si aucune trame n'arrive pendant plus de 30 secondes, le serveur marque les données comme périmées et la connexion comme hors ligne.
 

@@ -71,7 +71,7 @@ if (document.getElementById('cards')) {
             card.classList.add('on');
         } else if (state === 'OFF') {
             card.classList.add('off');
-        } else if (state === 'LOW') {
+        } else if (state === 'LOW' || state === 'FAIBLE') {
             card.classList.add('low');
         } else {
             card.classList.add('unknown');
@@ -131,14 +131,15 @@ if (document.getElementById('cards')) {
                     if (m.state === 'INCONNU' || m.value === null || !Number.isFinite(Number(m.value))) {
                         setCardData('battery', 'INCONNU', 'Indisponible');
                     } else {
-                        const displayState = m.state === 'LOW' ? 'FAIBLE (ESTIMÉE)' : 'À VÉRIFIER';
+                        const batterieFaible = m.state === 'LOW' || m.state === 'FAIBLE';
+                        const displayState = batterieFaible ? 'BATTERIE FAIBLE' : 'À VÉRIFIER';
                         setCardData(
                             'battery',
                             m.state,
                             `${Number(m.value).toFixed(2)} ${m.unit || 'V'}`,
                             displayState
                         );
-                        if (m.state === 'LOW') alertes.push('Batterie faible (tension estimée)');
+                        if (batterieFaible) alertes.push('Batterie faible (tension estimée)');
                     }
                 }
             });

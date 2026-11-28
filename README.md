@@ -19,7 +19,7 @@ SmartOffice est un prototype IoT portatif qui supervise la température, l'écla
 |---|---|---|---|
 | Climatiseur supervisé | `climatiseur-1` | T ≤ 29,0 °C | T > 29,0 °C |
 | Éclairage | `lampe-1` | ADC > 1000 | ADC ≤ 1000 |
-| Batterie | `batterie-1` | État `LOW` si 2,0 V < V estimée < 3,4 V; sinon `UNVERIFIED` |
+| Batterie | `batterie-1` | État `FAIBLE` si 2,0 V < V estimée < 3,4 V; sinon `UNVERIFIED` |
 
 Une lecture invalide est affichée à l'état `INCONNU`. Les données sont marquées périmées après 30 secondes sans nouvelle trame.
 

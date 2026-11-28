@@ -22,6 +22,7 @@ const int PIN_LDR       = 35;
 const int PIN_BATTERIE  = 34;
 const int PIN_LED_TEMP  = 25;
 const int PIN_LED_LIGHT = 26;
+const int PIN_LED_BATTERIE = 27;
 
 // Pont batterie a recabler avant utilisation : 10 kOhm en haut, 4.7 kOhm en bas.
 // R1 : batterie+ -> GPIO 34 ; R2 : GPIO 34 -> GND.
@@ -29,7 +30,8 @@ const float R1_KOHM = 10.0f;
 const float R2_KOHM = 4.7f;
 const float SEUIL_BATTERIE_FAIBLE_V = 3.4f;
 const float TENSION_BATTERIE_MIN_V = 2.0f;
-const unsigned long INTERVALLE_CLIGNOTEMENT_BATTERIE_MS = 150;
+const unsigned long INTERVALLE_FLASH_BATTERIE_MS = 2000;
+const unsigned long DUREE_FLASH_BATTERIE_MS = 150;
 
 // Seuils metier (clim ON si <= 29.0 C, lumiere ON si ADC > 1000)
 const float SEUIL_TEMP_MAX   = 29.0f;
@@ -40,8 +42,32 @@ OneWire oneWire(PIN_DS18B20);
 DallasTemperature capteurClim(&oneWire);
 unsigned long dernierEnvoiMs = 0;
 unsigned long dernierEssaiWiFiMs = 0;
-unsigned long dernierClignotementBatterieMs = 0;
-bool etatClignotementBatterie = false;
+unsigned long dernierFlashBatterieMs = 0;
+unsigned long debutFlashBatterieMs = 0;
+bool flashBatterieActif = false;
+
+// Produit une impulsion courte toutes les 2 secondes sans bloquer loop().
+void actualiserAlerteBatterie(bool batterieFaible) {
+  const unsigned long maintenant = millis();
+
+  if (!batterieFaible) {
+    flashBatterieActif = false;
+    digitalWrite(PIN_LED_BATTERIE, LOW);
+    return;
+  }
+
+  if (flashBatterieActif && maintenant - debutFlashBatterieMs >= DUREE_FLASH_BATTERIE_MS) {
+    flashBatterieActif = false;
+    digitalWrite(PIN_LED_BATTERIE, LOW);
+  }
+
+  if (!flashBatterieActif && maintenant - dernierFlashBatterieMs >= INTERVALLE_FLASH_BATTERIE_MS) {
+    dernierFlashBatterieMs = maintenant;
+    debutFlashBatterieMs = maintenant;
+    flashBatterieActif = true;
+    digitalWrite(PIN_LED_BATTERIE, HIGH);
+  }
+}
 
 // Reconnexion Wi-Fi asynchrone toutes les 10 secondes
 void verifierConnexionWiFi() {
@@ -101,8 +127,10 @@ void setup() {
 
   pinMode(PIN_LED_TEMP, OUTPUT);
   pinMode(PIN_LED_LIGHT, OUTPUT);
+  pinMode(PIN_LED_BATTERIE, OUTPUT);
   digitalWrite(PIN_LED_TEMP, LOW);
   digitalWrite(PIN_LED_LIGHT, LOW);
+  digitalWrite(PIN_LED_BATTERIE, LOW);
 
   pinMode(PIN_LDR, INPUT);
   pinMode(PIN_BATTERIE, INPUT);
@@ -144,19 +172,11 @@ void loop() {
   float rapportPont = R2_KOHM / (R1_KOHM + R2_KOHM);
   float tensionBatterie = tensionLue / rapportPont;
 
-  // En cas de batterie faible, la LED température clignote sans bloquer loop().
+  // L'alerte batterie utilise sa LED dédiée et ne masque pas l'état de température.
   bool batterieFaible = tensionBatterie < SEUIL_BATTERIE_FAIBLE_V &&
                          tensionBatterie > TENSION_BATTERIE_MIN_V;
-  if (batterieFaible) {
-    if (millis() - dernierClignotementBatterieMs >= INTERVALLE_CLIGNOTEMENT_BATTERIE_MS) {
-      dernierClignotementBatterieMs = millis();
-      etatClignotementBatterie = !etatClignotementBatterie;
-    }
-    digitalWrite(PIN_LED_TEMP, etatClignotementBatterie ? HIGH : LOW);
-  } else {
-    etatClignotementBatterie = false;
-    digitalWrite(PIN_LED_TEMP, climAllumee ? HIGH : LOW);
-  }
+  digitalWrite(PIN_LED_TEMP, climAllumee ? HIGH : LOW);
+  actualiserAlerteBatterie(batterieFaible);
 
   bool lumiereAllumee = (adcLdr > SEUIL_LUMIERE_ON);
   digitalWrite(PIN_LED_LIGHT, lumiereAllumee ? HIGH : LOW);
