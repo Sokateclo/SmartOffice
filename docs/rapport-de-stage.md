@@ -27,10 +27,10 @@ Ce document constitue le canevas directeur complet et structuré du rapport de s
 # RÉSUMÉ / ABSTRACT
 
 ### Résumé (Français)
-Dans un contexte où la sobriété énergétique et le confort thermique représentent des enjeux majeurs dans les bureaux tertiaires, les équipements laissés allumés ou les dérives thermiques constituent une problématique courante. Le projet **SmartOffice** répond à ce besoin par un dispositif IoT portatif de supervision environnementale pour une salle, alimenté de manière autonome par **6V (4 piles de 1.5V sur la broche VIN)**. Basé sur un microcontrôleur **ESP32**, il intègre une sonde thermique **DS18B20** (climatiseur `ON` si $T \le 29.0^\circ\text{C}$, `OFF` si $T > 29.0^\circ\text{C}$), une photorésistance **LDR** analogique (détection d'éclairage $> 1000\text{ ADC}$), deux LEDs locales de signalisation, un serveur **Node.js / Express** déployé sur Render et un tableau de bord web temps réel.
+Dans un contexte où la sobriété énergétique et le confort thermique représentent des enjeux majeurs dans les bureaux tertiaires, le projet **SmartOffice** propose un dispositif IoT portatif pour une salle, alimenté par **6 V (4 piles de 1,5 V sur VIN)**. Basé sur un microcontrôleur **ESP32**, il intègre une sonde thermique **DS18B20**, quatre LDR avec une décision majoritaire (au moins trois lectures supérieures à 250 ADC), une estimation de tension batterie, des LEDs de signalisation, un serveur **Node.js / Express** déployé sur Render et un tableau de bord web temps réel.
 
 ### Abstract (English)
-In office environments, energy efficiency and thermal comfort are major concerns. **SmartOffice** is a portable IoT environmental monitoring device for a single room, powered by an external **6V battery pack (4×1.5V on the VIN pin)**. Built around an **ESP32** microcontroller, it combines a **DS18B20** digital temperature probe (air conditioning `ON` when $T \le 29.0^\circ\text{C}$, `OFF` when $T > 29.0^\circ\text{C}$), an analog **LDR** light sensor (lighting detection $> 1000\text{ ADC}$), two local indicator LEDs, a cloud-hosted **Node.js / Express** backend on Render, and a real-time web dashboard.
+In office environments, energy efficiency and thermal comfort are major concerns. **SmartOffice** is a portable IoT monitoring device for one room, powered by an external **6 V battery pack (4×1.5 V on VIN)**. Built around an **ESP32**, it combines a **DS18B20** temperature probe, four analog **LDR** sensors with majority detection (at least three readings above 250 ADC), battery voltage estimation, status LEDs, a cloud-hosted **Node.js / Express** backend on Render, and a real-time web dashboard.
 
 ---
 
@@ -83,23 +83,23 @@ Sa mission consiste à fournir des solutions technologiques adaptées aux réali
 # CHAPITRE 2 : DÉROULEMENT DU STAGE ET PROJET SMARTOFFICE
 
 ### 2.1 Contexte, Périmètre MVP et Cahier des Charges
-* **Périmètre retenu** : Supervision d'une salle unique avec 2 grandeurs physiques :
+* **Périmètre retenu** : Supervision d'une salle unique avec la température, quatre mesures de luminosité et la tension estimée de son alimentation :
   * **Température (`DS18B20`, GPIO 15)** : État `ON` si $T \le 29.0^\circ\text{C}$ (climatisation fonctionnelle), `OFF` si $T > 29.0^\circ\text{C}$ (alerte surchauffe).
-  * **Éclairage (`LDR`, GPIO 35)** : État `ON` si $\text{ADC} > 1000$ (logique directe : lumière = valeur haute), `OFF` sinon.
-* **Signalisation locale** : 2 LEDs sur `GPIO 25` (Température) et `GPIO 26` (Lumière).
+  * **Éclairage (quatre LDR sur GPIO 35, 32, 33 et 36)** : état global `ON` si au moins trois valeurs ADC dépassent 250, `OFF` si moins de trois le dépassent.
+* **Signalisation locale** : LEDs d’état sur GPIO 25 et 26, LED batterie faible sur GPIO 27 et LED batterie chargée sur GPIO 14.
 * **Autonomie matérielle** : Alimentation externe **6V (4 piles × 1.5V)** raccordée sur la broche **VIN**.
 * **Règle de sécurité** : *Un capteur défaillant ou déconnecté passe à l'état `INCONNU`, jamais `OFF`.*
 
 ### 2.2 Architecture Technique du Système
 * **Couche Embarquée (Edge)** : ESP32 DevKit, DS18B20 sur bus 1-Wire (pull-up $4.7\text{ k}\Omega$), LDR sur ADC1 avec pont diviseur $10\text{ k}\Omega$, LEDs locales.
-* **Protocole de Communication** : Trame CSV ultra-légère `"temp,ldr"` (ex: `"31.5,3800"`) formatée par `snprintf()` sans allocation dynamique `String`.
+* **Protocole de Communication** : Trame CSV `"temp,ldr35,ldr32,ldr33,ldr36,batterie"` formatée par `snprintf()` sans allocation dynamique `String`.
 * **Couche Backend (Node.js / Express sur Render)** :
   * Parsing tolérant à `"ERR"` (`value: null`, `state: "INCONNU"`).
-  * Lissage de la LDR par moyenne mobile glissante (5 échantillons en RAM).
-  * Évaluation des seuils (`temp <= 29.0` et `ldr > 1000`) et gestion du statut *Stale* (> 30 s).
+  * Calcul des quatre états LDR et de la majorité (au moins trois valeurs supérieures à 250 ADC).
+  * Évaluation des seuils température et de majorité des quatre LDR et gestion du statut *Stale* (> 30 s).
 * **Couche Présentation Web** :
   * Écran d'accueil (`index.html`) amortissant le *Cold Start* de Render.
-  * Tableau de bord (`dashboard.html`) à 2 cartes (**Climatiseur**, **Éclairage**), barre d'alerte matériel HS et fenêtre modale **"À propos du projet"**.
+  * Tableau de bord (`dashboard.html`) à sept cartes : synthèse lumineuse, quatre LDR, climatiseur et batterie, barre d'alerte matériel HS et fenêtre modale **"À propos du projet"**.
 
 ### 2.3 Réalisation et Étapes de Développement
 * **Phase 1** : Prototypage initial sous simulateur Wokwi.
@@ -108,7 +108,7 @@ Sa mission consiste à fournir des solutions technologiques adaptées aux réali
 
 ### 2.4 Difficultés Rencontrées et Solutions Apportées
 * **1. Sonde DS18B20 retournant `-127°C`** : Ajout de la résistance de pull-up de $4.7\text{ k}\Omega$ sur GPIO 15 et passage en lecture asynchrone (`setWaitForConversion(false)`), avec gestion d'erreur `"ERR"`.
-* **2. Évolution de la logique LDR** : Passage d'une maquette simulée inversée au montage réel en logique directe (LDR côté 3.3V, $10\text{ k}\Omega$ au GND) avec seuil validé à $> 1000\text{ ADC}$.
+* **2. Décision lumineuse multi-capteurs** : les valeurs des quatre LDR sont examinées séparément; la synthèse indique `ON` quand au moins trois dépassent 250 ADC.
 * **3. Fragmentation RAM et délais bloquants** : Suppression de `String` au profit de `snprintf()` et cadencement non-bloquant avec `millis()`.
 * **4. Démarrage à froid (*Cold Start*) sur Render** : Splash screen de pré-chargement et route `/api/health`.
 
@@ -119,9 +119,9 @@ Sa mission consiste à fournir des solutions technologiques adaptées aux réali
 ### 3.1 Scénarios Testés sur le Prototype MVP
 1. Température maintenue à $T \le 29.0^\circ\text{C}$ $\rightarrow$ passage à l'état `ON` sur le dashboard et allumage de la LED sur GPIO 25.
 2. Élévation de température au-dessus de $29.0^\circ\text{C}$ ($T > 29.0^\circ\text{C}$) $\rightarrow$ passage à `OFF` (alerte surchauffe) et extinction de la LED.
-3. Éclairage de la LDR ($\text{ADC} > 1000$) $\rightarrow$ passage à `ON` et allumage de la LED sur GPIO 26.
+3. Éclairage global : au moins trois LDR dépassent 250 ADC, ce qui active l’état `ON` et la LED GPIO 26.
 4. Déconnexion de la sonde DS18B20 $\rightarrow$ émission `"ERR"`, état `INCONNU` et alerte "Capteur HS" dans le bandeau inférieur.
-5. Coupure Wi-Fi $> 30\text{ s}$ $\rightarrow$ basculement automatique en mode *Stale* (`Hors ligne (Données périmées)`).
+5. Transmission périodique toutes les 10 secondes avec économie d’énergie Wi-Fi; coupure Wi-Fi $> 30\text{ s}$ $\rightarrow$ basculement automatique en mode *Stale* (`Hors ligne (Données périmées)`).
 6. Fonctionnement autonome sur piles **6V (4×1.5V sur VIN)**.
 
 ### 3.2 Analyse des Performances [À REMPLIR]

@@ -1,77 +1,54 @@
-# Schéma de données — SmartOffice MVP
+# Schéma des mesures
 
-L'ESP32 transmet les mesures au serveur Node.js, qui les expose ensuite au tableau de bord. La trame courante contient la température, la lecture LDR et une estimation non calibrée de la tension batterie.
-
-## Trame ESP32 vers serveur
-
-L'ESP32 envoie une requête `POST /api/measurements` avec le type de contenu `text/plain`. Le format courant est :
+L'ESP32 envoie une trame CSV texte contenant la température, les quatre LDR et une estimation de batterie.
 
 ```text
-temp,ldr,batterie
+temp,ldr35,ldr32,ldr33,ldr36,batterie
+26.4,310,280,190,405,4.18
 ```
 
-Exemple :
+- `temp` : température Celsius; `ERR` si le DS18B20 est indisponible.
+- `ldr35`, `ldr32`, `ldr33`, `ldr36` : valeurs ADC entières de 0 à 4095, chacune pouvant être `ERR` si indisponible.
+- `batterie` : estimation de la tension en volts calculée avec le pont diviseur sur GPIO 34.
 
-```text
-28.4,1530,5.82
-```
+Une requête valide comporte exactement six champs et reçoit HTTP 201. Les champs invalides sont traités individuellement comme `null` / `INCONNU`.
 
-- `temp` : température en °C; `ERR` indique une lecture DS18B20 invalide.
-- `ldr` : valeur ADC entière de 0 à 4095, lue sur GPIO 35.
-- `batterie` : tension calculée en volts depuis GPIO 34. C'est une estimation non calibrée dépendant du pont diviseur; elle ne doit pas être considérée comme une mesure de précision.
+## Équipements
 
-Le serveur accepte aussi l'ancien format `temp,ldr`. Dans ce cas, la mesure batterie est publiée comme `null` et `INCONNU`. Une trame valide est acquittée avec HTTP 201.
-
-## États des équipements
-
-La température est évaluée à chaque trame; la LDR utilise la moyenne mobile des cinq dernières valeurs valides.
-
-| Identifiant | Type | Valeur | État |
+| Identifiant | Type | Valeur | États |
 |---|---|---|---|
-| `climatiseur-1` | `temperature` | °C | `ON` si T ≤ 29,0 °C; `OFF` si T > 29,0 °C |
-| `lampe-1` | `light` | ADC | `ON` si ADC > 1000; `OFF` si ADC ≤ 1000 |
-| `batterie-1` | `battery` | V estimés | `FAIBLE` si 2,0 V < V < 3,4 V; sinon `UNVERIFIED` |
+| `climatiseur-1` | `temperature` | °C | `ON` si T ≤ 29,0 °C, `OFF` sinon |
+| `lampe-1` | `light` | ADC de GPIO 35 | `ON` si ADC > 250, sinon `OFF` |
+| `lampe-2` | `light` | ADC de GPIO 32 | `ON` si ADC > 250, sinon `OFF` |
+| `lampe-3` | `light` | ADC de GPIO 33 | `ON` si ADC > 250, sinon `OFF` |
+| `lampe-4` | `light` | ADC de GPIO 36 | `ON` si ADC > 250, sinon `OFF` |
+| `batterie-1` | `battery` | Volts estimés | `FAIBLE` si V < 3,40 V; `FULL` si V > 4,10 V; sinon `OK` |
 
-Une valeur invalide ou absente produit `value: null` et `state: "INCONNU"` pour la mesure concernée. Les états `FAIBLE` et `UNVERIFIED` ne certifient pas l'exactitude de la tension.
+La synthèse d'éclairage est exposée séparément dans `lightingSummary`. Son état vaut `ON` si trois valeurs LDR ou plus sont supérieures à 250, `OFF` si moins de trois valeurs sont supérieures au seuil et qu'aucune valeur invalide ne pourrait faire basculer le résultat, et `INCONNU` sinon.
 
-## Réponse du serveur
-
-`GET /api/latest` retourne notamment :
+## Exemple de réponse `GET /api/latest`
 
 ```json
 {
   "deviceId": "esp32-salle-1",
   "roomId": "salle-1",
-  "ts": 1732360000000,
+  "ts": 1795860000000,
   "connection": "online",
   "stale": false,
+  "lightingSummary": {
+    "state": "ON",
+    "activeSensors": 3,
+    "requiredSensors": 3,
+    "sensorCount": 4,
+    "threshold": 250
+  },
   "measurements": [
-    {
-      "equipmentId": "climatiseur-1",
-      "type": "temperature",
-      "value": 28.4,
-      "unit": "°C",
-      "state": "ON",
-      "confidence": 0.85
-    },
-    {
-      "equipmentId": "lampe-1",
-      "type": "light",
-      "value": 1530,
-      "unit": "ADC",
-      "state": "ON",
-      "confidence": 0.9
-    },
-    {
-      "equipmentId": "batterie-1",
-      "type": "battery",
-      "value": 5.82,
-      "unit": "V",
-      "state": "UNVERIFIED",
-      "confidence": 0.2
-    }
+    { "equipmentId": "climatiseur-1", "type": "temperature", "value": 26.4, "unit": "°C", "state": "ON" },
+    { "equipmentId": "lampe-1", "type": "light", "pin": 35, "value": 310, "unit": "ADC", "state": "ON" },
+    { "equipmentId": "lampe-2", "type": "light", "pin": 32, "value": 280, "unit": "ADC", "state": "ON" },
+    { "equipmentId": "lampe-3", "type": "light", "pin": 33, "value": 190, "unit": "ADC", "state": "OFF" },
+    { "equipmentId": "lampe-4", "type": "light", "pin": 36, "value": 405, "unit": "ADC", "state": "ON" },
+    { "equipmentId": "batterie-1", "type": "battery", "value": 4.18, "unit": "V", "state": "FULL" }
   ]
 }
 ```
-
-`ts` est l'horodatage Unix en millisecondes. `stale` passe à `true` et `connection` à `"offline"` après plus de 30 secondes sans nouvelle trame.

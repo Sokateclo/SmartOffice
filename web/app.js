@@ -1,6 +1,6 @@
 /*
  * Titre : SmartOffice - Controleur Frontend JavaScript (MVP)
- * Description : Gere le splash screen, la mise a jour des 2 cartes et la modale A propos.
+ * Description : Met à jour les cartes des capteurs, l'état global et la modale À propos.
  * Auteur : SONOUNAMETO Kafui Ted-Clovis (BFT GROUP)
  */
 
@@ -67,7 +67,7 @@ if (document.getElementById('cards')) {
         if (stateTextElement) stateTextElement.innerText = displayState;
 
         card.classList.remove('on', 'off', 'low', 'unknown');
-        if (state === 'ON') {
+        if (state === 'ON' || state === 'FULL' || state === 'OK') {
             card.classList.add('on');
         } else if (state === 'OFF') {
             card.classList.add('off');
@@ -99,6 +99,7 @@ if (document.getElementById('cards')) {
                 setCardData('temp',  'INCONNU', '-');
                 setCardData('light', 'INCONNU', '-');
                 setCardData('battery', 'INCONNU', '-');
+                for (let i = 1; i <= 4; i++) setCardData(`ldr-${i}`, 'INCONNU', '-');
                 return;
             }
 
@@ -107,6 +108,15 @@ if (document.getElementById('cards')) {
             if (lastUpdateText)   lastUpdateText.innerText = new Date().toLocaleTimeString();
 
             const alertes = [];
+
+            const synthese = data.lightingSummary;
+            if (synthese) {
+                const detail = `${synthese.activeSensors}/${synthese.sensorCount} au-dessus du seuil`;
+                setCardData('light', synthese.state, detail);
+                if (synthese.state === 'INCONNU') alertes.push('Synthèse LDR incomplète');
+            } else {
+                setCardData('light', 'INCONNU', 'Données indisponibles');
+            }
 
             data.measurements.forEach(m => {
                 if (m.type === 'temperature') {
@@ -119,11 +129,14 @@ if (document.getElementById('cards')) {
                 }
 
                 if (m.type === 'light') {
+                    const numero = Number(String(m.equipmentId || '').replace('lampe-', ''));
+                    const cardId = `ldr-${numero}`;
+                    if (!Number.isInteger(numero) || numero < 1 || numero > 4) return;
                     if (m.state === 'INCONNU' || m.value === null) {
-                        setCardData('light', 'INCONNU', 'Capteur HS');
-                        alertes.push("Capteur de luminosite (LDR) defaillant");
+                        setCardData(cardId, 'INCONNU', 'Capteur HS');
+                        alertes.push(`Capteur de luminosité LDR ${numero} défaillant`);
                     } else {
-                        setCardData('light', m.state, `${m.value} ${m.unit || 'ADC'}`);
+                        setCardData(cardId, m.state, `${m.value} ${m.unit || 'ADC'}`);
                     }
                 }
 
@@ -132,7 +145,7 @@ if (document.getElementById('cards')) {
                         setCardData('battery', 'INCONNU', 'Indisponible');
                     } else {
                         const batterieFaible = m.state === 'LOW' || m.state === 'FAIBLE';
-                        const displayState = batterieFaible ? 'BATTERIE FAIBLE' : 'À VÉRIFIER';
+                        const displayState = batterieFaible ? 'BATTERIE FAIBLE' : (m.state === 'FULL' ? 'CHARGÉE' : 'NORMALE');
                         setCardData(
                             'battery',
                             m.state,

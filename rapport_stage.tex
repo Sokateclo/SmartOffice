@@ -147,7 +147,7 @@
 
 	Dans le cadre de ma formation à l'Institut National Supérieur de Technologie Industrielle (INSTI-Lokossa), j'ai effectué un stage académique du 02 au 28 novembre 2026 au sein de \textbf{BFT Group} (\textit{Banking and Financial Technologies Group}). La mission confiée portait sur la conception d'un système IoT autonome, portatif et strictement non invasif (en \textbf{lecture seule}, sans intervention sur le réseau 230\,V) pour superviser l'environnement d'une salle.
 
-	Aboutissant au prototype MVP \textbf{SmartOffice}, ce projet associe un boîtier ESP32 alimenté par 4 piles de 1,5\,V (6\,V sur \texttt{VIN}), une sonde de température DS18B20, une photorésistance LDR, un serveur Node.js hébergé sur Render et un tableau de bord web temps réel. Ce rapport présente d'abord l'entreprise BFT Group, puis détaille l'architecture, la réalisation et la validation de cette solution.
+	Aboutissant au prototype MVP \textbf{SmartOffice}, ce projet associe un boîtier ESP32 alimenté par 4 piles de 1,5\,V (6\,V sur \texttt{VIN}), une sonde de température DS18B20, quatre photorésistances LDR, une mesure de tension batterie, un serveur Node.js hébergé sur Render et un tableau de bord web temps réel. Ce rapport présente d'abord l'entreprise BFT Group, puis détaille l'architecture, la réalisation et la validation de cette solution.
 	
 	\newpage
 	
@@ -190,13 +190,13 @@
 	Le prototype répond aux exigences suivantes :
 	\begin{itemize}
 		\item \textbf{Température :} considérer le climatiseur en marche (\texttt{ON}) si $T \le 29{,}0\,^\circ\mathrm{C}$, et à l'arrêt ou en surchauffe (\texttt{OFF}) si $T > 29{,}0\,^\circ\mathrm{C}$ ;
-		\item \textbf{Luminosité :} considérer l'éclairage allumé (\texttt{ON}) si $\mathrm{ADC} > 1000$, et éteint (\texttt{OFF}) sinon ;
-		\item \textbf{Signalisation et autonomie :} afficher localement les états sur deux LEDs et alimenter le boîtier par 4 piles de 1,5\,V (6\,V sur \texttt{VIN}) ;
+		\item \textbf{Luminosité :} acquérir quatre valeurs LDR et considérer l'éclairage allumé (\texttt{ON}) si au moins trois valeurs ADC dépassent 250 ;
+		\item \textbf{Signalisation et autonomie :} signaler les états localement, surveiller la tension du bloc de piles et alimenter le boîtier par 4 piles de 1,5\,V (6\,V sur \texttt{VIN}) ;
 		\item \textbf{Sécurité métrologique :} tout capteur défaillant ou hors ligne bascule à l'état \og INCONNU \fg{}, jamais \og OFF \fg{}.
 	\end{itemize}
 	
 	\section{Présentation du projet SmartOffice}
-	\textbf{SmartOffice} est un système IoT portatif conçu pour superviser la température et l'éclairage d'une salle. Il associe un ESP32, une sonde DS18B20, une LDR, deux LEDs locales, une alimentation de 6\,V par quatre piles raccordées à \texttt{VIN} et un tableau de bord web connecté en Wi-Fi.
+	\textbf{SmartOffice} est un système IoT portatif conçu pour superviser la température, l'éclairage d'une salle et la tension de son alimentation. Il associe un ESP32, une sonde DS18B20, quatre LDR, quatre LEDs de signalisation, un pont diviseur de batterie, une alimentation de 6\,V par quatre piles raccordées à \texttt{VIN} et un tableau de bord web connecté en Wi-Fi.
 	
 	\section{Choix techniques et architecture}
 	L'architecture repose sur trois couches : l'ESP32 (acquisition et LEDs locales), le serveur Node.js sur Render (traitement et API REST) et le frontend web.
@@ -205,10 +205,10 @@
 	J'ai retenu l'\textbf{ESP32 DevKit} pour son processeur double-cœur et son Wi-Fi natif. Son convertisseur \textbf{ADC1} 12 bits reste compatible avec le Wi-Fi, et son régulateur interne accepte 6\,V sur \texttt{VIN} pour délivrer 3,3\,V.
 	
 	\subsection{Les capteurs}
-	Le montage s'appuie exclusivement sur deux capteurs :
+	Le montage s'appuie sur une sonde thermique et quatre capteurs de luminosité :
 	\begin{itemize}
 		\item \textbf{Sonde numérique DS18B20 (GPIO 15) :} bus 1-Wire avec résistance de pull-up de 4,7\,k$\Omega$ vers 3,3\,V, mesurant directement la température en $^\circ\mathrm{C}$ et renvoyant \texttt{-127}~$^\circ\mathrm{C}$ en cas de déconnexion.
-		\item \textbf{Photorésistance LDR (GPIO 35) :} câblée en pont diviseur en logique directe (LDR vers 3,3\,V, résistance de 10\,k$\Omega$ au \texttt{GND}) sur \texttt{ADC1\_CH7} ; la valeur ADC augmente avec l'éclairement.
+		\item \textbf{Photorésistances LDR (GPIO 35, 32, 33 et 36) :} câblées en ponts diviseurs en logique directe (LDR vers 3,3\,V, résistance de 10\,k$\Omega$ au \texttt{GND}) ; la valeur ADC augmente avec l'éclairement. L'état global est \texttt{ON} si au moins trois lectures dépassent 250.
 	\end{itemize}
 
 	\begin{figure}[htbp]
@@ -229,25 +229,28 @@
 	\end{figure}
 	
 	\subsection{L'architecture logicielle (Edge vs Cloud)}
-	L'ESP32 lit les capteurs, pilote immédiatement les LEDs locales et transmet chaque seconde une trame CSV \texttt{"temp,ldr"} en HTTPS POST. Le serveur \textbf{Node.js / Express} hébergé sur \textbf{Render} lisse la luminosité par moyenne mobile (5 échantillons), évalue les seuils ($T \le 29{,}0\,^\circ\mathrm{C} \rightarrow$ \texttt{ON}, $\mathrm{ADC} > 1000 \rightarrow$ \texttt{ON}), gère les erreurs \texttt{"ERR"} en \texttt{INCONNU} et bascule en mode périmé (\textit{stale}) après 30 secondes sans trame.
+	L'ESP32 lit les capteurs, pilote les LEDs locales et transmet toutes les dix secondes une trame CSV \texttt{"temp,ldr35,ldr32,ldr33,ldr36,batterie"} en HTTPS POST. Le serveur \textbf{Node.js / Express} hébergé sur \textbf{Render} évalue les seuils ($T \le 29{,}0\,^\circ\mathrm{C} \rightarrow$ \texttt{ON}, majorité d'au moins trois LDR au-dessus de 250 ADC), traite les erreurs \texttt{"ERR"} en \texttt{INCONNU} et marque les données périmées après 30 secondes sans trame.
 	
 	\subsection{Le protocole de transport}
-	Pour éviter la fragmentation mémoire liée à \texttt{String} et au JSON embarqué, la trame CSV compacte \texttt{"temp,ldr"} est assemblée dans un tampon fixe avec \texttt{snprintf()}.
+	Pour éviter la fragmentation mémoire liée à \texttt{String} et au JSON embarqué, la trame CSV compacte à six champs est assemblée dans un tampon fixe avec \texttt{snprintf()}.
 	
 	\subsection{Affectation des broches}
 	Le tableau~\ref{tab:broches} récapitule le câblage de l'ESP32 DevKit.
 	
 	\begin{table}[htbp]
 		\centering
-		\begin{tabular}{|l|l|l|}
+		\small
+		\begin{tabular}{|p{2.8cm}|p{4.0cm}|p{7.5cm}|}
 			\hline
 			\textbf{Broche} & \textbf{Composant} & \textbf{Rôle} \\
 			\hline
 			VIN & 4 piles 1,5\,V (6\,V) & Alimentation portative externe \\
 			GPIO 15 (1-Wire) & Sonde DS18B20 & Température (+ pull-up 4,7\,k$\Omega$) \\
-			GPIO 35 (ADC1) & Photorésistance LDR & Luminosité (+ 10\,k$\Omega$ au GND) \\
+			GPIO 35, 32, 33, 36 (ADC1) & Quatre photorésistances LDR & Majorité lumineuse : au moins 3 valeurs > 250 \\
+			GPIO 34 (ADC1) & Pont diviseur batterie & Estimation de tension (10\,k$\Omega$ haut, 4,7\,k$\Omega$ bas) \\
 			GPIO 25 & LED Température & Allumée si $T \le 29{,}0\,^\circ\mathrm{C}$ \\
-			GPIO 26 & LED Lumière & Allumée si $\mathrm{ADC} > 1000$ \\
+			GPIO 26 & LED Lumière & Allumée si au moins 3 LDR dépassent 250 ADC \\
+			GPIO 27 / 14 & LEDs batterie faible / chargée & Faible < 3,40\,V / chargée > 4,10\,V \\
 			\hline
 		\end{tabular}
 		\caption{Affectation des broches de l'ESP32 (MVP)}
@@ -255,14 +258,14 @@
 	\end{table}
 	
 	\subsection{Le Frontend}
-	L'interface web (\texttt{web/}) comprend un écran de chargement absorbant le \textit{Cold Start} de Render, un tableau de bord à 2 cartes (\textbf{Climatiseur} et \textbf{Éclairage}) avec bandeau d'alertes, et une fenêtre modale \og À propos du projet \fg{}.
+	L'interface web (\texttt{web/}) comprend un écran de chargement absorbant le \textit{Cold Start} de Render, un tableau de bord à sept cartes (synthèse lumineuse, quatre LDR, climatiseur et batterie) avec bandeau d'alertes, et une fenêtre modale \og À propos du projet \fg{}.
 
 	\begin{figure}[htbp]
 		\centering
 		\begin{minipage}[t]{0.47\textwidth}
 			\centering
 			\includegraphics[width=\textwidth]{rapport_images/dashboard.png}
-			\caption{Tableau de bord web (2 cartes).}
+			\caption{Tableau de bord web (mesures de température, lumière et batterie).}
 			\label{fig:dashboard}
 		\end{minipage}
 		\hfill
@@ -277,294 +280,9 @@
 	\subsection{Code source du firmware et du serveur}
 	Les listings suivants présentent le firmware ESP32 (\texttt{demo\_mvp.ino}) et le serveur Node.js (\texttt{index.js}).
 
-	\begin{lstlisting}[language=C++, caption={Firmware ESP32 (\texttt{hardware/\allowbreak{}esp32/\allowbreak{}demo\_mvp.ino})}]
-/*
- * Titre : SmartOffice - Firmware ESP32 MVP (1 salle)
- * Description : Lecture DS18B20 (GPIO 15) et LDR (GPIO 35), pilotage LEDs et envoi CSV "temp,ldr".
- * Auteur : SONOUNAMETO Kafui Ted-Clovis (BFT GROUP)
- */
+	\lstinputlisting[language=C++, caption={Firmware ESP32 (\texttt{hardware/\allowbreak{}esp32/\allowbreak{}demo\_mvp.ino})}]{hardware/esp32/demo_mvp.ino}
 
-#include <OneWire.h>
-#include <DallasTemperature.h>
-#include <WiFi.h>
-#include <HTTPClient.h>
-#include <WiFiClientSecure.h>
-
-// Configuration Wi-Fi et serveur Render
-const char* WIFI_SSID     = "WIFI_SSID";
-const char* WIFI_PASSWORD = "WIFI_PASSWORD";
-const char* URL_SERVEUR   = "https://smartoffice-bf47.onrender.com/api/measurements";
-const unsigned long INTERVALLE_ENVOI_MS = 1000;
-
-// Affectation des broches ESP32 DevKit
-const int PIN_DS18B20   = 15;
-const int PIN_LDR       = 35;
-const int PIN_LED_TEMP  = 25;
-const int PIN_LED_LIGHT = 26;
-
-// Seuils metier (clim ON si <= 29.0 C, lumiere ON si ADC > 1000)
-const float SEUIL_TEMP_MAX   = 29.0f;
-const int   SEUIL_LUMIERE_ON = 1000;
-
-// Bus OneWire et compteurs temporels non bloquants
-OneWire oneWire(PIN_DS18B20);
-DallasTemperature capteurClim(&oneWire);
-unsigned long dernierEnvoiMs = 0;
-unsigned long dernierEssaiWiFiMs = 0;
-
-// Reconnexion Wi-Fi asynchrone toutes les 10 secondes
-void verifierConnexionWiFi() {
-  if (WiFi.status() == WL_CONNECTED) return;
-  if (millis() - dernierEssaiWiFiMs >= 10000) {
-    dernierEssaiWiFiMs = millis();
-    Serial.println("[Wi-Fi] Reconnexion asynchrone...");
-    WiFi.disconnect();
-    WiFi.reconnect();
-  }
-}
-
-// Formate et envoie la trame CSV "temp,ldr" sans allocation String
-void envoyerTelemesures(float tempC, int adcLdr) {
-  if (WiFi.status() != WL_CONNECTED) {
-    Serial.println("[HTTP] Envoi ignore : Wi-Fi non connecte.");
-    return;
-  }
-
-  WiFiClientSecure client;
-  client.setInsecure(); // Compromis prototype sans certificat racine
-
-  HTTPClient http;
-  if (!http.begin(client, URL_SERVEUR)) {
-    Serial.println("[HTTP] Initialisation impossible.");
-    return;
-  }
-
-  http.setTimeout(4000);
-  http.addHeader("Content-Type", "text/plain");
-
-  // Conversion de la valeur sentinelle -127 en "ERR"
-  char strTemp[16];
-  if (tempC <= -100.0f || tempC > 125.0f) {
-    snprintf(strTemp, sizeof(strTemp), "ERR");
-  } else {
-    snprintf(strTemp, sizeof(strTemp), "%.1f", tempC);
-  }
-
-  char payload[32];
-  snprintf(payload, sizeof(payload), "%s,%d", strTemp, adcLdr);
-
-  int httpCode = http.POST(payload);
-  if (httpCode > 0) {
-    Serial.printf("[HTTP] Envoye : %-14s | Code : %d\n", payload, httpCode);
-  } else {
-    Serial.printf("[HTTP] Erreur POST : %s (code %d)\n", http.errorToString(httpCode).c_str(), httpCode);
-  }
-
-  http.end();
-}
-
-void setup() {
-  Serial.begin(115200);
-  delay(200);
-  Serial.println("\nSMARTOFFICE - DEMO MVP (1 SALLE, ALIM 6V VIN)");
-
-  pinMode(PIN_LED_TEMP, OUTPUT);
-  pinMode(PIN_LED_LIGHT, OUTPUT);
-  digitalWrite(PIN_LED_TEMP, LOW);
-  digitalWrite(PIN_LED_LIGHT, LOW);
-
-  pinMode(PIN_LDR, INPUT);
-  analogReadResolution(12);
-
-  // Lecture asynchrone du DS18B20 pour ne pas bloquer loop()
-  capteurClim.begin();
-  capteurClim.setWaitForConversion(false);
-
-  WiFi.mode(WIFI_STA);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-  Serial.printf("[Wi-Fi] Connexion a %s", WIFI_SSID);
-
-  unsigned long debut = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - debut < 4000) {
-    delay(200);
-    Serial.print(".");
-  }
-
-  if (WiFi.status() == WL_CONNECTED) {
-    Serial.printf("\n[Wi-Fi] Connecte ! IP : %s\n", WiFi.localIP().toString().c_str());
-  } else {
-    Serial.println("\n[Wi-Fi] Connexion differee en arriere-plan.");
-  }
-}
-
-void loop() {
-  // Lecture des capteurs (LDR en logique directe, DS18B20 asynchrone)
-  int adcLdr = analogRead(PIN_LDR);
-  capteurClim.requestTemperatures();
-  float tempBrute = capteurClim.getTempCByIndex(0);
-
-  // Mise a jour immediate des LEDs locales
-  bool climAllumee = (tempBrute > -100.0f && tempBrute <= SEUIL_TEMP_MAX);
-  digitalWrite(PIN_LED_TEMP, climAllumee ? HIGH : LOW);
-
-  bool lumiereAllumee = (adcLdr > SEUIL_LUMIERE_ON);
-  digitalWrite(PIN_LED_LIGHT, lumiereAllumee ? HIGH : LOW);
-
-  // Envoi periodique vers le serveur Render
-  if (millis() - dernierEnvoiMs >= INTERVALLE_ENVOI_MS) {
-    dernierEnvoiMs = millis();
-    verifierConnexionWiFi();
-    envoyerTelemesures(tempBrute, adcLdr);
-  }
-
-  yield();
-}
-	\end{lstlisting}
-
-	\begin{lstlisting}[language=Java, caption={Serveur Node.js (\texttt{server/index.js})}]
-/*
- * Titre : SmartOffice - Serveur Backend Node.js / Express (MVP)
- * Description : Ingestion CSV "temp,ldr", lissage LDR, seuils metier et API REST.
- * Auteur : SONOUNAMETO Kafui Ted-Clovis (BFT GROUP)
- */
-
-const express = require('express');
-const cors = require('cors');
-const path = require('path');
-
-const app = express();
-
-// Configuration des middlewares Express et des fichiers statiques
-app.use(cors());
-app.use(express.text());
-app.use(express.static(path.join(__dirname, '../web')));
-
-// Etat en memoire vive et historique de la moyenne mobile LDR
-let derniereMesure = null;
-let derniereHeureReception = 0;
-const DELAI_EXPIRATION_MS = 30000;
-const TAILLE_MOYENNE = 5;
-const histLdr = [];
-
-// Calcule la moyenne arithmetique d'un tableau numerique
-function calculerMoyenne(tableau) {
-    if (tableau.length === 0) return 0;
-    const somme = tableau.reduce((acc, val) => acc + val, 0);
-    return somme / tableau.length;
-}
-
-// Reception de la trame CSV "temp,ldr" depuis l'ESP32
-app.post('/api/measurements', (req, res) => {
-    try {
-        if (!req.body || typeof req.body !== 'string') {
-            return res.status(400).send("Corps de requete vide ou non textuel");
-        }
-
-        const elements = req.body.trim().split(',');
-        if (elements.length < 2) {
-            return res.status(400).send("Format invalide : 2 valeurs attendues (temp,ldr)");
-        }
-
-        // Traitement de la temperature (ON si <= 29.0 C, OFF sinon, INCONNU si ERR)
-        const rawTemp = elements[0].trim();
-        let valeurTemp = null;
-        let etatClim = "INCONNU";
-
-        if (rawTemp !== "ERR") {
-            const parsedTemp = parseFloat(rawTemp);
-            if (!isNaN(parsedTemp) && parsedTemp > -100.0 && parsedTemp <= 125.0) {
-                valeurTemp = parseFloat(parsedTemp.toFixed(1));
-                etatClim = valeurTemp <= 29.0 ? "ON" : "OFF";
-            }
-        }
-
-        // Traitement de la luminosite avec lissage sur 5 echantillons (ON si ADC > 1000)
-        const rawLdr = elements[1].trim();
-        let valeurLdr = null;
-        let etatLdr = "INCONNU";
-
-        if (rawLdr !== "ERR") {
-            const parsedLdr = parseInt(rawLdr, 10);
-            if (!isNaN(parsedLdr) && parsedLdr >= 0 && parsedLdr <= 4095) {
-                histLdr.push(parsedLdr);
-                if (histLdr.length > TAILLE_MOYENNE) histLdr.shift();
-                valeurLdr = Math.round(calculerMoyenne(histLdr));
-                etatLdr = valeurLdr > 1000 ? "ON" : "OFF";
-            }
-        }
-
-        // Assemblage du JSON consolide pour le frontend
-        const maintenant = Date.now();
-        derniereMesure = {
-            deviceId: "esp32-salle-1",
-            roomId: "salle-1",
-            ts: maintenant,
-            connection: "online",
-            measurements: [
-                {
-                    equipmentId: "climatiseur-1",
-                    type: "temperature",
-                    value: valeurTemp,
-                    unit: "\u00B0C",
-                    state: etatClim,
-                    confidence: valeurTemp !== null ? 0.85 : 0.0
-                },
-                {
-                    equipmentId: "lampe-1",
-                    type: "light",
-                    value: valeurLdr,
-                    unit: "ADC",
-                    state: etatLdr,
-                    confidence: valeurLdr !== null ? 0.90 : 0.0
-                }
-            ]
-        };
-
-        derniereHeureReception = maintenant;
-        res.status(201).send("OK");
-    } catch (error) {
-        console.error("[POST /api/measurements] Erreur :", error.message);
-        res.status(400).send("Format de trame invalide");
-    }
-});
-
-// Renvoie le dernier etat mesure avec detection d'obsolescence (> 30 s)
-app.get('/api/latest', (req, res) => {
-    if (!derniereMesure) {
-        return res.json({
-            message: "En attente de donnees de l'ESP32...",
-            stale: true,
-            connection: "waiting",
-            measurements: []
-        });
-    }
-
-    const tempsEcoule = Date.now() - derniereHeureReception;
-    const estObsolete = tempsEcoule > DELAI_EXPIRATION_MS;
-
-    res.json({
-        ...derniereMesure,
-        stale: estObsolete,
-        connection: estObsolete ? "offline" : "online"
-    });
-});
-
-// Sonde de disponibilite pour Render et UptimeRobot
-app.get('/api/health', (req, res) => {
-    res.json({
-        status: "up",
-        uptime: process.uptime(),
-        timestamp: Date.now(),
-        hasData: derniereMesure !== null,
-        lastDataAgeMs: derniereMesure ? (Date.now() - derniereHeureReception) : null
-    });
-});
-
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-    console.log(`Serveur SmartOffice MVP operationnel sur le port ${PORT}`);
-});
-	\end{lstlisting}
+	\lstinputlisting[language=Java, caption={Serveur Node.js (\texttt{server/index.js})}]{server/index.js}
 	
 	\section{Réalisation et prototypage}
 	Le prototype est assemblé sur plaque d'essai et alimenté par quatre piles de 1,5\,V raccordées à \texttt{VIN}.
@@ -579,15 +297,20 @@ app.listen(PORT, () => {
 	\subsection{Scénarios de validation}
 	Les tests réels ont validé toute la chaîne :
 	\begin{enumerate}
-		\item \textbf{Nominal (\texttt{"28.0,3800"}) :} code HTTP 201, LEDs GPIO 25 et 26 allumées, état \texttt{ON} sur les deux cartes.
-		\item \textbf{Surchauffe ($T > 29{,}0\,^\circ\mathrm{C}$, \texttt{"30.0,3800"}) :} extinction de la LED GPIO 25 et bascule du climatiseur à \texttt{OFF}.
-		\item \textbf{Obscurité ($\mathrm{ADC} \le 1000$, \texttt{"28.0,500"}) :} extinction de la LED GPIO 26 et bascule de l'éclairage à \texttt{OFF}.
-		\item \textbf{Panne DS18B20 (\texttt{"ERR,1200"}) :} code HTTP 201, état \texttt{INCONNU} et affichage de l'alerte \og Capteur HS \fg{}.
+		\item \textbf{Éclairage majoritaire :} si trois lectures LDR ou plus dépassent 250 ADC, la synthèse et la LED GPIO 26 passent à \texttt{ON}.
+		\item \textbf{Éclairage minoritaire :} si moins de trois lectures dépassent 250 ADC, la synthèse passe à \texttt{OFF}; chaque valeur reste visible sur sa carte LDR.
+		\item \textbf{Surveillance batterie :} sous 3,40\,V, la LED GPIO 27 clignote brièvement; au-dessus de 4,10\,V, la LED GPIO 14 s'allume.
+		\item \textbf{Capteur invalide :} une valeur \texttt{ERR} est publiée en \texttt{INCONNU} sans invalider les autres mesures de la trame.
 	\end{enumerate}
 	
 	\section{Apports du stage}
 	Ce stage m'a permis de maîtriser l'acquisition embarquée sur ESP32 (bus 1-Wire, ADC1, alimentation \texttt{VIN}, code C++ non bloquant avec \texttt{millis()} et \texttt{snprintf}), le développement d'une API REST Node.js déployée sur Render ainsi que la gestion itérative d'un projet IoT jusqu'à la livraison d'un MVP fiable.
 	
+	\section{Stratégies d'optimisation énergétique}
+	La consommation est réduite en espaçant les transmissions réseau : l'ESP32 envoie une trame toutes les dix secondes au lieu d'une fois par seconde, tout en restant compatible avec le délai d'expiration de 30 secondes du serveur. Le mode d'économie d'énergie Wi-Fi est activé pour laisser la radio en sommeil entre les échanges.
+
+	La conversion du DS18B20 est asynchrone et sa résolution est réglée à 10 bits, ce qui raccourcit le temps de mesure sans bloquer la boucle. Enfin, la LED d'alerte batterie faible n'est activée que 150\,ms toutes les deux secondes. Le système reste éveillé pour conserver les mesures locales et la connexion périodique au tableau de bord; il n'utilise pas le mode deep sleep.
+
 	\section{Difficultés rencontrées}
 	\begin{itemize}
 		\item \textbf{Erreur \texttt{-127}~$^\circ\mathrm{C}$ du DS18B20 :} corrigée par l'ajout d'une résistance de pull-up de 4,7\,k$\Omega$ entre la ligne de données et le 3,3\,V; les lectures invalides sont transmises comme \texttt{"ERR"}.
@@ -599,7 +322,7 @@ app.listen(PORT, () => {
 	\chapter*{Conclusion}
 	\addcontentsline{toc}{chapter}{Conclusion}
 	
-	Ce stage au sein de BFT Group a abouti à la conception, au câblage et à la validation de \textbf{SmartOffice}, un dispositif IoT portatif alimenté en 6\,V qui supervise la température et l'éclairage d'une salle. Les états sont signalés localement par deux LEDs et présentés sur un tableau de bord web hébergé sur Render.
+	Ce stage au sein de BFT Group a abouti à la conception, au câblage et à la validation de \textbf{SmartOffice}, un dispositif IoT portatif alimenté en 6\,V qui supervise la température, quatre points lumineux et l'état estimé de sa batterie. Les informations sont signalées localement par quatre LEDs et présentées sur un tableau de bord web hébergé sur Render.
 
 	La réalisation m'a permis de consolider mes compétences en électronique embarquée, en communication IoT et en développement fullstack, depuis l'acquisition des mesures jusqu'à leur présentation dans l'interface web.
 	

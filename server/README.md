@@ -1,6 +1,6 @@
 # Serveur SmartOffice MVP
 
-Le service Node.js / Express reçoit les mesures de température et de luminosité ainsi que l'estimation de tension batterie envoyées par l'ESP32, calcule les états et sert le tableau de bord web.
+Le service Node.js / Express reçoit la température, les quatre lectures LDR et l'estimation de tension batterie envoyées par l'ESP32, calcule les états individuels et la majorité lumineuse, puis sert le tableau de bord web.
 
 ## Prérequis et démarrage
 
@@ -17,25 +17,25 @@ Le port par défaut est `3000`; la variable d'environnement `PORT` peut le rempl
 
 ### `POST /api/measurements`
 
-Le corps de la requête est du texte brut au format CSV `temp,ldr,batterie`, par exemple :
+Le corps de la requête est du texte brut au format CSV `temp,ldr35,ldr32,ldr33,ldr36,batterie`, par exemple :
 
 ```text
 28.4,1530,5.82
 ```
 
-`temp` est une température en °C. `ldr` est une lecture ADC comprise entre 0 et 4095. `batterie` est une tension en volts calculée depuis le pont diviseur; elle est affichée comme estimation non calibrée. Le champ température peut valoir `ERR` si le DS18B20 ne fournit pas de mesure valide. L'ancien format `temp,ldr` reste accepté et produit une valeur batterie inconnue. Une trame traitée est acquittée avec HTTP 201.
+`temp` est une température en °C. Chaque champ LDR est une lecture ADC de 0 à 4095, dans l'ordre GPIO 35, 32, 33, 36. `batterie` est une tension en volts calculée depuis le pont diviseur et affichée comme estimation non calibrée. La température ou une LDR invalide peut être transmise comme `ERR`. Une trame valide est acquittée avec HTTP 201.
 
 ### `GET /api/latest`
 
-Retourne la dernière mesure reçue et trois éléments dans `measurements` :
+Retourne la dernière mesure reçue, six mesures d'équipement dans `measurements` et la synthèse `lightingSummary` :
 
 | Identifiant | Type | Règle `ON` | Règle `OFF` |
 |---|---|---|---|
 | `climatiseur-1` | `temperature` | T ≤ 29,0 °C | T > 29,0 °C |
-| `lampe-1` | `light` | ADC > 1000 | ADC ≤ 1000 |
-| `batterie-1` | `battery` | Estimation entre 2,0 V et 3,4 V : état `FAIBLE` | Autres valeurs valides : état `UNVERIFIED` |
+| `lampe-1` à `lampe-4` | `light` | `ON` si la lecture LDR correspondante est supérieure à 250 ADC, sinon `OFF` |
+| `batterie-1` | `battery` | `FAIBLE` sous 3,40 V, `FULL` au-dessus de 4,10 V, sinon `OK` |
 
-La valeur de luminosité publiée est la moyenne mobile des cinq dernières lectures valides. Une mesure invalide est renvoyée avec `value: null` et `state: "INCONNU"`. Les états de batterie ne valident pas la précision de la tension estimée. Les données deviennent périmées après 30 secondes sans nouvelle trame.
+`lightingSummary.state` vaut `ON` lorsque trois LDR ou plus dépassent 250 ADC et `OFF` lorsqu'elles sont moins de trois; le résultat est `INCONNU` si une lecture manquante peut changer le résultat. Une mesure invalide est publiée avec `value: null` et `state: "INCONNU"`. Les états batterie ne valident pas la précision de la tension estimée. Les données deviennent périmées après 30 secondes sans nouvelle trame.
 
 ### `GET /api/health`
 
