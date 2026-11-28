@@ -1,38 +1,32 @@
 # Guide de câblage SmartOffice
 
-Le prototype utilise un ESP32 DevKit, un DS18B20, quatre LDR, quatre LEDs avec résistances de limitation, un pont diviseur de tension et quatre piles de 1,5 V.
+Le prototype utilise un ESP32 DevKit, une sonde DS18B20, quatre LDR, quatre LEDs avec résistances de limitation, un pont diviseur de tension et une cellule rechargeable 1S de 4,2 V maximum avec son module de recharge.
 
-## Alimentation
+## Alimentation et mesure de la cellule
 
-- Positif du bloc 6 V vers VIN de l'ESP32.
-- Négatif du bloc vers le GND commun.
-- Le pont diviseur de batterie doit partager cette masse.
+- Alimenter la carte depuis la sortie prévue à cet effet sur le module de recharge, en respectant sa documentation et la tension admise par la carte. Ne pas connecter directement une cellule à une broche GPIO.
+- Pour mesurer la cellule, relier R1 = 10 kΩ entre le positif de la cellule et GPIO 34, puis R2 = 4,7 kΩ entre GPIO 34 et GND. Le négatif de la cellule, le GND du module et le GND de l'ESP32 doivent être communs.
+- Avec une cellule à 4,2 V, ce pont fournit théoriquement environ 1,34 V sur GPIO 34. Vérifier ce point au multimètre avant branchement et conserver une marge sous la limite ADC de la carte.
+- La conversion ADC et l'estimation de charge ne sont pas étalonnées : comparer les valeurs à un multimètre avant de se fier aux indicateurs.
 
 ## Broches
 
 | ESP32 | Composant | Rôle |
 |---|---|---|
 | GPIO 15 | DS18B20 DQ | Température; pull-up 4,7 kΩ vers 3,3 V |
-| GPIO 35 | LDR 1 | Lecture ADC |
-| GPIO 32 | LDR 2 | Lecture ADC |
-| GPIO 33 | LDR 3 | Lecture ADC |
-| GPIO 36 | LDR 4 | Lecture ADC (entrée seulement) |
-| GPIO 34 | Point milieu du diviseur batterie | Lecture ADC de la tension estimée |
+| GPIO 35, 32, 33, 36 | LDR 1 à 4 | Lecture ADC |
+| GPIO 34 | Point milieu du pont cellule | Lecture ADC |
 | GPIO 25 | LED température, résistance 220 Ω | État climatiseur |
-| GPIO 26 | LED éclairage, résistance 220 Ω | Majorité des LDR |
-| GPIO 27 | LED rouge batterie, résistance 220 Ω | Impulsion batterie faible |
-| GPIO 14 | LED verte batterie, résistance 220 Ω | Batterie chargée |
+| GPIO 26 | LED éclairage, résistance 220 Ω | État global des LDR |
+| GPIO 27 | LED rouge batterie, résistance 220 Ω | Clignote sous 3,4 V |
+| GPIO 14 | LED verte batterie, résistance 220 Ω | S'allume au-dessus de 4,1 V |
 
-## Ponts de mesure
+Pour chaque LDR, utiliser un pont diviseur : LDR entre 3,3 V et son GPIO, résistance de 10 kΩ entre GPIO et GND. Dans le câblage du prototype, la valeur ADC augmente avec l'éclairement.
 
-Pour chaque LDR, utiliser un pont diviseur : LDR entre 3,3 V et son GPIO, résistance de 10 kΩ entre le GPIO et GND. La lecture ADC augmente avec l'éclairement.
+## Signalisation et comportement
 
-Pour mesurer le bloc de piles, câbler R1 = 10 kΩ entre le positif 6 V et GPIO 34, puis R2 = 4,7 kΩ entre GPIO 34 et GND. Le point milieu vaut environ 1,92 V pour 6 V en entrée. Vérifier le câblage avant de connecter GPIO 34.
-
-## Calculs serveur et signalisation locale
-
-- Les seuils climatiseur, majorité LDR et batterie sont évalués par le serveur.
-- L'ESP32 applique les états renvoyés par le serveur aux LEDs GPIO 25, 26, 27 et 14; il ne recalcule pas ces états.
-- Lorsque le serveur retourne `BATTERY=FAIBLE`, la LED rouge GPIO 27 émet 150 ms toutes les 2 secondes.
-
-Les seuils batterie sont des consignes de démonstration; la tension calculée par le serveur depuis l'ADC reste une estimation non calibrée et doit être rapprochée de la chimie réelle des piles.
+- L'ESP32 calcule localement les états; le serveur reproduit ces calculs pour le tableau de bord.
+- La LED d'éclairage GPIO 26 suit la décision majoritaire : au moins trois LDR sur quatre au-dessus de 250 ADC.
+- Sous 3,4 V, la LED GPIO 27 clignote par impulsions non bloquantes de 150 ms toutes les deux secondes. Au-dessus de 4,1 V, GPIO 14 s'allume; dans la plage intermédiaire, ces deux voyants restent éteints.
+- Le pourcentage affiché est une interpolation linéaire entre 3,3 V = 0 % et 4,2 V = 100 %, pas une mesure exacte de capacité restante. Une valeur hors plage de 2,5 à 4,25 V devient `INCONNU`.
+- Vérifier la polarité des LEDs : anode (patte longue) vers la sortie GPIO via la résistance, cathode (patte courte) vers GND. Une LED branchée à l'envers ne s'allumera pas même si l'état logiciel vaut `ON`.

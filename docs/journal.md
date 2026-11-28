@@ -31,21 +31,29 @@ Ce journal suit les étapes de réalisation du prototype de supervision d'une sa
 
 ## 24–27 novembre 2026 — Câblage final et validation du MVP
 
-- Assemblage portatif avec une alimentation de quatre piles de 1,5 V raccordées à VIN.
+- Assemblage portatif autour d'une cellule rechargeable de tension nominale maximale 4,2 V et de son module de recharge.
 - Validation du seuil climatiseur : `ON` si T ≤ 29,0 °C et `OFF` si T > 29,0 °C.
 - Validation de la synthèse lumineuse : `ON` si au moins trois LDR dépassent 250 ADC.
 - Vérification de la transmission vers le serveur, de l'affichage des équipements et du signalement d'une mesure invalide.
 
 ## 28 novembre 2026 — Affichage de l'estimation batterie
 
-- Ajout d'une lecture analogique du bloc de piles sur GPIO 34, avec un pont diviseur de 10 kΩ côté batterie et 4,7 kΩ côté GND.
+- Ajout d'une lecture analogique de la cellule sur GPIO 34, avec un pont diviseur de 10 kΩ côté positif de la cellule et 4,7 kΩ côté GND.
 - Ajout d'une mesure de batterie et d'une carte batterie au tableau de bord.
-- Ajout d'une LED d'alerte dédiée sur GPIO 27, activée par une impulsion non bloquante de 150 ms toutes les 2 secondes lorsque la tension estimée est faible.
-- L'estimation est signalée comme non calibrée.
+- Le serveur convertit la mesure en estimation indicative de charge; sous 20 % estimés, GPIO 27 clignote, et à partir de 20 %, GPIO 14 indique un état acceptable.
+- L'estimation n'est pas calibrée pour la cellule utilisée; une mesure ADC hors plage est signalée comme inconnue.
 
 ## 28 novembre 2026 — Extension multi-capteurs et économie d'énergie
 
 - Passage à quatre LDR sur GPIO 35, 32, 33 et 36; l'état global est activé si au moins trois valeurs dépassent 250 ADC.
-- Ajout de la LED batterie chargée sur GPIO 14, allumée au-dessus de 4,10 V; la LED batterie faible reste sur GPIO 27 sous 3,40 V.
+- Ajout d'une indication batterie acceptable sur GPIO 14 et d'une alerte batterie faible sur GPIO 27, commandées par l'état calculé côté serveur.
 - Adoption d'une trame brute à six champs; le site conserve trois cartes : climatiseur, éclairage global et batterie.
 - Réduction du trafic Wi-Fi à une trame toutes les dix secondes, activation de Wi-Fi power save et conversion DS18B20 asynchrone en 10 bits.
+- Diagnostic de la LED d'éclairage : la logique serveur répondait `LIGHT=ON`; la polarité de la LED était inversée sur la plaque d'essai et a été corrigée.
+
+## 28 novembre 2026 — Pilotage autonome et cadence de démonstration
+
+- Déplacement du calcul température, majorité LDR et états batterie dans le firmware, afin que les LEDs restent fonctionnelles sans Wi-Fi.
+- Passage de la période de lecture et d'envoi visée à une seconde; le transfert HTTPS est isolé dans une tâche FreeRTOS pour ne pas bloquer la boucle de mesure.
+- Remplacement de la valeur batterie ADC dans la trame par la tension calculée en volts; le serveur recalcule les trois mesures destinées au tableau de bord.
+- Adoption d'une interpolation linéaire simple entre 3,3 V et 4,2 V pour l'indication de pourcentage, avec seuils de voyants à 3,4 V et 4,1 V. L'étalonnage du pont et de l'ADC reste à faire.

@@ -154,6 +154,27 @@ header {
   color: #0f172a;
 }
 
+.battery-progress {
+  width: 100%;
+  height: 14px;
+  margin: 0 0 1.2rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e2e8f0;
+}
+
+.battery-progress-fill {
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  transition: width 0.35s ease, background-color 0.35s ease;
+}
+
+.battery-progress-fill.good { background-color: #1e9e5a; }
+.battery-progress-fill.warning { background-color: #f59e0b; }
+.battery-progress-fill.critical { background-color: #ef4444; }
+.battery-progress-fill.unknown { background-color: #94a3b8; }
+
 /* Conteneur d'affichage de l'état (Pastille + Libellé textuel) */
 .state-container {
   display: flex;

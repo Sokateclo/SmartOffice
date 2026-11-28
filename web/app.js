@@ -1,4 +1,4 @@
-/* Affichage des trois etats calcules par le serveur et collecte des diagnostics web. */
+/* Affichage des etats des trois cartes et collecte des diagnostics web. */
 
 const API_URL = '/api/latest';
 const LOG_URL = '/api/logs';
@@ -82,16 +82,32 @@ if (document.getElementById('cards')) {
         });
     }
 
-    function setCardData(id, state, value, label) {
+    function setCardData(id, state, value, label, percentage = null) {
         const card = document.querySelector(`.card[data-id="${id}"]`);
         if (!card) return;
         card.querySelector('.val').textContent = value || '—';
         card.querySelector('.state-text').textContent = label || state || 'INCONNU';
         card.classList.remove('on', 'off', 'low', 'unknown');
-        if (state === 'ON' || state === 'FULL' || state === 'OK') card.classList.add('on');
+        if (state === 'ON' || state === 'OK' || state === 'FULL' || state === 'PLEINE') card.classList.add('on');
         else if (state === 'OFF') card.classList.add('off');
         else if (state === 'FAIBLE') card.classList.add('low');
         else card.classList.add('unknown');
+
+        if (id === 'battery') {
+            const progress = card.querySelector('.battery-progress');
+            const fill = card.querySelector('.battery-progress-fill');
+            const validPercentage = Number.isInteger(percentage) && percentage >= 0 && percentage <= 100;
+            const level = validPercentage ? percentage : 0;
+            if (progress) {
+                progress.setAttribute('aria-valuenow', String(level));
+                progress.setAttribute('aria-valuetext', validPercentage ? `${level} %` : 'Indisponible');
+            }
+            if (fill) {
+                fill.style.width = `${level}%`;
+                fill.classList.remove('good', 'warning', 'critical', 'unknown');
+                fill.classList.add(!validPercentage ? 'unknown' : level < 10 ? 'critical' : level <= 20 ? 'warning' : 'good');
+            }
+        }
     }
 
     function afficherIndisponible(message) {
@@ -157,7 +173,10 @@ if (document.getElementById('cards')) {
             };
             for (const measure of data.measurements) {
                 const cardId = cardIds[measure.equipmentId];
-                if (cardId) setCardData(cardId, measure.state, measure.displayValue, measure.displayState);
+                if (cardId) setCardData(
+                    cardId, measure.state, measure.displayValue, measure.displayState,
+                    cardId === 'battery' ? measure.value : null
+                );
             }
             if (alerts) alerts.textContent = (data.alerts || []).length
                 ? `Alerte : ${data.alerts.join(' | ')}`

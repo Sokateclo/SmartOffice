@@ -56,13 +56,17 @@
       </div>
     </article>
 
-    <!-- Carte de surveillance de la batterie; tension estimee, non calibree -->
+    <!-- Carte de surveillance indicative de la charge batterie -->
     <article class="card" data-id="battery">
       <h2>
         <span class="card-emoji" aria-hidden="true">🔋</span>
         Batterie
       </h2>
-      <p class="detail">Tension estimée (non calibrée) : <span class="val">-</span></p>
+      <p class="detail">Niveau : <span class="val">--</span></p>
+      <div class="battery-progress" role="progressbar" aria-label="Niveau de batterie"
+           aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="battery-progress-fill unknown"></div>
+      </div>
       <div class="state-container">
         <span class="state-dot"></span>
         <span class="state-text">INCONNU</span>

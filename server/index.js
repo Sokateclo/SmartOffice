@@ -15,12 +15,6 @@ const NB_MAX_LOGS = 500;
 const PINS_LDR = [35, 32, 33, 36];
 const SEUIL_TEMP = 29.0;
 const SEUIL_LDR = 250;
-const SEUIL_BATTERIE_FAIBLE_V = 3.40;
-const SEUIL_BATTERIE_PLEINE_V = 4.10;
-const R1_KOHM = 10.0;
-const R2_KOHM = 4.7;
-const ADC_MAX = 4095;
-const ADC_REF_V = 3.3;
 const DERNIER_CANAL_LDR = 4;
 
 let derniereMesure = null;
@@ -43,7 +37,7 @@ function ajouterLog(source, level, event, details = {}) {
 function lireEntierADC(champ) {
     if (champ === 'ERR' || champ === '') return null;
     const valeur = Number(champ);
-    return Number.isInteger(valeur) && valeur >= 0 && valeur <= ADC_MAX ? valeur : null;
+    return Number.isInteger(valeur) && valeur >= 0 && valeur <= 4095 ? valeur : null;
 }
 
 function formaterTemperature(champ) {
@@ -54,6 +48,12 @@ function formaterTemperature(champ) {
         : null;
 }
 
+function lirePourcentageBatterie(champ) {
+    if (champ === 'ERR' || champ === '') return null;
+    const valeur = Number(champ);
+    return Number.isInteger(valeur) && valeur >= 0 && valeur <= 100 ? valeur : null;
+}
+
 function formaterMesure(equipmentId, type, value, unit, state, displayValue, displayState) {
     return { equipmentId, type, value, unit, state, displayValue, displayState };
 }
@@ -62,14 +62,14 @@ function mesuresIndisponibles(libelle = 'MESURE INCONNUE') {
     return [
         formaterMesure('climatiseur-1', 'temperature', null, '\u00B0C', 'INCONNU', '--', libelle),
         formaterMesure('eclairage-1', 'light', null, 'ADC', 'INCONNU', '--', libelle),
-        formaterMesure('batterie-1', 'battery', null, 'V', 'INCONNU', '--', libelle)
+        formaterMesure('batterie-1', 'battery', null, '%', 'INCONNU', '--', libelle)
     ];
 }
 
 app.post('/api/measurements', (req, res) => {
     if (typeof req.body !== 'string' || req.body.trim() === '') {
         ajouterLog('server', 'warn', 'measurement_rejected', { reason: 'empty_body' });
-        return res.status(400).send('Body must contain six raw comma-separated readings');
+        return res.status(400).send('Body must contain six comma-separated readings');
     }
 
     const champs = req.body.trim().split(',').map((champ) => champ.trim());
@@ -77,12 +77,12 @@ app.post('/api/measurements', (req, res) => {
         ajouterLog('server', 'warn', 'measurement_rejected', {
             reason: 'wrong_field_count', fieldCount: champs.length, raw: req.body.slice(0, 160)
         });
-        return res.status(400).send('Expected: tempC,ldr35,ldr32,ldr33,ldr36,batteryADC');
+        return res.status(400).send('Expected: tempC,ldr1ADC,ldr2ADC,ldr3ADC,ldr4ADC,batteryPercent');
     }
 
     const temperature = formaterTemperature(champs[0]);
     const ldrs = champs.slice(1, DERNIER_CANAL_LDR + 1).map(lireEntierADC);
-    const batteryADC = lireEntierADC(champs[5]);
+    const pourcentageBatterie = lirePourcentageBatterie(champs[5]);
     const nbLdrsClaire = ldrs.filter((valeur) => valeur !== null && valeur > SEUIL_LDR).length;
     const nbLdrsIndisponibles = ldrs.filter((valeur) => valeur === null).length;
 
@@ -93,23 +93,20 @@ app.post('/api/measurements', (req, res) => {
     if (nbLdrsClaire >= 3) etatLumineux = 'ON';
     else if (nbLdrsClaire + nbLdrsIndisponibles < 3) etatLumineux = 'OFF';
 
-    let tensionBatterie = null;
     let etatBatterie = 'INCONNU';
-    if (batteryADC !== null) {
-        const rapportPont = R2_KOHM / (R1_KOHM + R2_KOHM);
-        tensionBatterie = (batteryADC / ADC_MAX) * ADC_REF_V / rapportPont;
-        tensionBatterie = Number(tensionBatterie.toFixed(2));
-        if (tensionBatterie < SEUIL_BATTERIE_FAIBLE_V) etatBatterie = 'FAIBLE';
-        else if (tensionBatterie > SEUIL_BATTERIE_PLEINE_V) etatBatterie = 'FULL';
+    if (pourcentageBatterie !== null) {
+        if (pourcentageBatterie < 20) etatBatterie = 'FAIBLE';
+        else if (pourcentageBatterie > 80) etatBatterie = 'PLEINE';
         else etatBatterie = 'OK';
     }
 
     const valeurLumiere = nbLdrsIndisponibles === 0 ? nbLdrsClaire : null;
     const affichageLumiere = `${nbLdrsClaire}/4 au-dessus de ${SEUIL_LDR} ADC`;
     const libelleLumiere = etatLumineux === 'INCONNU' ? 'MESURE INCOMPLETE' : `ECLAIRAGE ${etatLumineux}`;
-    const libelleBatterie = etatBatterie === 'FAIBLE' ? 'BATTERIE FAIBLE'
-        : etatBatterie === 'FULL' ? 'BATTERIE CHARGEE'
-            : etatBatterie === 'OK' ? 'BATTERIE NORMALE' : 'BATTERIE INCONNUE';
+    const libelleBatterie = etatBatterie === 'FAIBLE' ? 'BATTERIE FAIBLE (<20%)'
+        : etatBatterie === 'PLEINE' ? 'BATTERIE PLEINE (>80%)'
+            : etatBatterie === 'OK' ? 'BATTERIE OK'
+                : 'MESURE BATTERIE A VERIFIER';
 
     const ts = Date.now();
     const receivedLabel = new Intl.DateTimeFormat('fr-FR', {
@@ -134,16 +131,16 @@ app.post('/api/measurements', (req, res) => {
                 affichageLumiere, libelleLumiere
             ),
             formaterMesure(
-                'batterie-1', 'battery', tensionBatterie, 'V', etatBatterie,
-                tensionBatterie === null ? 'Capteur indisponible' : `${tensionBatterie.toFixed(2)} V`,
+                'batterie-1', 'battery', pourcentageBatterie, '%', etatBatterie,
+                pourcentageBatterie === null ? '--' : `${pourcentageBatterie} %`,
                 libelleBatterie
             )
         ],
         alerts: [
             ...(etatClim === 'INCONNU' ? ['Sonde DS18B20 indisponible'] : []),
             ...(etatLumineux === 'INCONNU' ? ['Lecture LDR incomplete'] : []),
-            ...(etatBatterie === 'INCONNU' ? ['Lecture batterie indisponible'] : []),
-            ...(etatBatterie === 'FAIBLE' ? ['Batterie faible (tension estimee)'] : [])
+            ...(etatBatterie === 'INCONNU' ? ['Pourcentage batterie invalide; verifier le pont et son etalonnage'] : []),
+            ...(etatBatterie === 'FAIBLE' ? ['Batterie sous 20%'] : [])
         ]
     };
     derniereHeureReception = ts;
@@ -151,10 +148,11 @@ app.post('/api/measurements', (req, res) => {
     const raw = {
         tempC: champs[0],
         ldr: Object.fromEntries(PINS_LDR.map((pin, index) => [`gpio${pin}`, ldrs[index]])),
-        batteryADC
+        batteryPercent: pourcentageBatterie
     };
     ajouterLog('esp32', 'info', 'measurement_received', {
         raw,
+        derived: { batteryPercent: pourcentageBatterie },
         states: { climate: etatClim, lighting: etatLumineux, battery: etatBatterie }
     });
 
