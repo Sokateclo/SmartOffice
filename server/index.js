@@ -1,4 +1,8 @@
-/* SmartOffice: calcul des etats, formatage, API et collecte des journaux. */
+/*
+ * Titre : SmartOffice - Serveur Backend Node.js / Express (MVP)
+ * Description : Ingestion CSV (temp, 4 LDR, etat batterie), API REST et journaux.
+ * Auteur : SONOUNAMETO Kafui Ted-Clovis (BFT GROUP)
+ */
 
 const express = require('express');
 const cors = require('cors');
@@ -16,6 +20,8 @@ const PINS_LDR = [35, 32, 33, 36];
 const SEUIL_TEMP = 29.0;
 const SEUIL_LDR = 250;
 const DERNIER_CANAL_LDR = 4;
+const BATTERIE_MIN_V = 2.5;
+const BATTERIE_MAX_V = 4.25;
 
 let derniereMesure = null;
 let derniereHeureReception = 0;
@@ -48,21 +54,23 @@ function formaterTemperature(champ) {
         : null;
 }
 
-function lirePourcentageBatterie(champ) {
+function lireTensionBatterie(champ) {
     if (champ === 'ERR' || champ === '') return null;
-    const valeur = Number(champ);
-    return Number.isInteger(valeur) && valeur >= 0 && valeur <= 100 ? valeur : null;
+    const tension = Number(champ);
+    return Number.isFinite(tension) && tension >= BATTERIE_MIN_V && tension <= BATTERIE_MAX_V
+        ? Number(tension.toFixed(3))
+        : null;
 }
 
 function formaterMesure(equipmentId, type, value, unit, state, displayValue, displayState) {
     return { equipmentId, type, value, unit, state, displayValue, displayState };
 }
 
-function mesuresIndisponibles(libelle = 'MESURE INCONNUE') {
+function mesuresIndisponibles(libelle = 'INCONNU') {
     return [
-        formaterMesure('climatiseur-1', 'temperature', null, '\u00B0C', 'INCONNU', '--', libelle),
-        formaterMesure('eclairage-1', 'light', null, 'ADC', 'INCONNU', '--', libelle),
-        formaterMesure('batterie-1', 'battery', null, '%', 'INCONNU', '--', libelle)
+        formaterMesure('climatiseur-1', 'temperature', null, '\u00B0C', 'INCONNU', '-', libelle),
+        formaterMesure('eclairage-1', 'light', null, 'ADC', 'INCONNU', '-', libelle),
+        formaterMesure('batterie-1', 'battery', null, null, 'INCONNU', null, libelle)
     ];
 }
 
@@ -77,12 +85,11 @@ app.post('/api/measurements', (req, res) => {
         ajouterLog('server', 'warn', 'measurement_rejected', {
             reason: 'wrong_field_count', fieldCount: champs.length, raw: req.body.slice(0, 160)
         });
-        return res.status(400).send('Expected: tempC,ldr1ADC,ldr2ADC,ldr3ADC,ldr4ADC,batteryPercent');
+        return res.status(400).send('Expected: temp,ldr1,ldr2,ldr3,ldr4,batterieV');
     }
 
     const temperature = formaterTemperature(champs[0]);
     const ldrs = champs.slice(1, DERNIER_CANAL_LDR + 1).map(lireEntierADC);
-    const pourcentageBatterie = lirePourcentageBatterie(champs[5]);
     const nbLdrsClaire = ldrs.filter((valeur) => valeur !== null && valeur > SEUIL_LDR).length;
     const nbLdrsIndisponibles = ldrs.filter((valeur) => valeur === null).length;
 
@@ -93,25 +100,22 @@ app.post('/api/measurements', (req, res) => {
     if (nbLdrsClaire >= 3) etatLumineux = 'ON';
     else if (nbLdrsClaire + nbLdrsIndisponibles < 3) etatLumineux = 'OFF';
 
-    let etatBatterie = 'INCONNU';
-    if (pourcentageBatterie !== null) {
-        if (pourcentageBatterie < 20) etatBatterie = 'FAIBLE';
-        else if (pourcentageBatterie > 80) etatBatterie = 'PLEINE';
-        else etatBatterie = 'OK';
-    }
+    const tensionBatterie = lireTensionBatterie(champs[5]);
+    const etatBatterie = tensionBatterie === null ? 'INCONNU'
+        : tensionBatterie < 3.4 ? 'FAIBLE'
+            : tensionBatterie > 4.1 ? 'PLEINE' : 'OK';
 
     const valeurLumiere = nbLdrsIndisponibles === 0 ? nbLdrsClaire : null;
-    const affichageLumiere = `${nbLdrsClaire}/4 au-dessus de ${SEUIL_LDR} ADC`;
-    const libelleLumiere = etatLumineux === 'INCONNU' ? 'MESURE INCOMPLETE' : `ECLAIRAGE ${etatLumineux}`;
-    const libelleBatterie = etatBatterie === 'FAIBLE' ? 'BATTERIE FAIBLE (<20%)'
-        : etatBatterie === 'PLEINE' ? 'BATTERIE PLEINE (>80%)'
-            : etatBatterie === 'OK' ? 'BATTERIE OK'
-                : 'MESURE BATTERIE A VERIFIER';
+    const affichageLumiere = `${nbLdrsClaire}/4`;
+    const affichageBatterie = tensionBatterie === null
+        ? null
+        : `${tensionBatterie.toFixed(2)} V`;
 
     const ts = Date.now();
     const receivedLabel = new Intl.DateTimeFormat('fr-FR', {
         hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Africa/Porto-Novo'
     }).format(new Date(ts));
+
     derniereMesure = {
         deviceId: 'esp32-salle-1',
         roomId: 'salle-1',
@@ -123,24 +127,23 @@ app.post('/api/measurements', (req, res) => {
         measurements: [
             formaterMesure(
                 'climatiseur-1', 'temperature', temperature, '\u00B0C', etatClim,
-                temperature === null ? 'Capteur indisponible' : `${temperature.toFixed(1)} \u00B0C`,
-                etatClim === 'INCONNU' ? 'CLIMATISATION INCONNUE' : `CLIMATISATION ${etatClim}`
+                temperature === null ? 'Capteur HS' : `${temperature.toFixed(1)} \u00B0C`,
+                etatClim
             ),
             formaterMesure(
                 'eclairage-1', 'light', valeurLumiere, 'ADC', etatLumineux,
-                affichageLumiere, libelleLumiere
+                affichageLumiere, etatLumineux
             ),
             formaterMesure(
-                'batterie-1', 'battery', pourcentageBatterie, '%', etatBatterie,
-                pourcentageBatterie === null ? '--' : `${pourcentageBatterie} %`,
-                libelleBatterie
+                'batterie-1', 'battery', tensionBatterie, 'V', etatBatterie,
+                affichageBatterie, etatBatterie
             )
         ],
         alerts: [
             ...(etatClim === 'INCONNU' ? ['Sonde DS18B20 indisponible'] : []),
             ...(etatLumineux === 'INCONNU' ? ['Lecture LDR incomplete'] : []),
-            ...(etatBatterie === 'INCONNU' ? ['Pourcentage batterie invalide; verifier le pont et son etalonnage'] : []),
-            ...(etatBatterie === 'FAIBLE' ? ['Batterie sous 20%'] : [])
+            ...(etatBatterie === 'INCONNU' ? ['Etat batterie indisponible'] : []),
+            ...(etatBatterie === 'FAIBLE' ? ['Batterie faible'] : [])
         ]
     };
     derniereHeureReception = ts;
@@ -148,11 +151,11 @@ app.post('/api/measurements', (req, res) => {
     const raw = {
         tempC: champs[0],
         ldr: Object.fromEntries(PINS_LDR.map((pin, index) => [`gpio${pin}`, ldrs[index]])),
-        batteryPercent: pourcentageBatterie
+        batteryVoltageRaw: champs[5],
+        batteryVoltageV: tensionBatterie
     };
     ajouterLog('esp32', 'info', 'measurement_received', {
         raw,
-        derived: { batteryPercent: pourcentageBatterie },
         states: { climate: etatClim, lighting: etatLumineux, battery: etatBatterie }
     });
 
@@ -189,9 +192,10 @@ app.get('/api/latest', (req, res) => {
     if (!derniereMesure) {
         return res.json({
             message: 'Waiting for ESP32 readings', stale: true, connection: 'waiting',
-            connectionLabel: 'En attente de l ESP32', receivedLabel: '--',
+            connectionLabel: 'En attente de l ESP32', receivedLabel: '-',
             lightingSummary: { state: 'INCONNU', activeSensors: 0, sensorCount: 4 },
-            measurements: mesuresIndisponibles('EN ATTENTE'), alerts: ['Aucune mesure recue']
+            measurements: mesuresIndisponibles('INCONNU'),
+            alerts: ['Aucune mesure recue']
         });
     }
     const stale = Date.now() - derniereHeureReception > DELAI_EXPIRATION_MS;
@@ -202,8 +206,8 @@ app.get('/api/latest', (req, res) => {
         connectionLabel: stale ? 'Mesures ESP32 perimees' : 'En ligne',
         ...(stale ? {
             receivedLabel: derniereMesure.receivedLabel,
-            measurements: mesuresIndisponibles('DONNEES PERIMEES'),
-            alerts: ['Transmission ESP32 interrompue depuis plus de 30 secondes']
+            measurements: mesuresIndisponibles('INCONNU'),
+            alerts: ['Transmission ESP32 interrompue ' + 'depuis plus de 30 secondes']
         } : {})
     });
 });

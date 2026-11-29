@@ -1,6 +1,6 @@
 <!--
   Titre : SmartOffice - Tableau de bord MVP
-  Description : Tableau de bord temps réel du climatiseur, de l'éclairage global et de la batterie.
+  Description : Interface temps reel a 3 cartes (Climatiseur, Eclairage, Batterie).
   Auteur : SONOUNAMETO Kafui Ted-Clovis (BFT GROUP)
 -->
 <!DOCTYPE html>
@@ -24,7 +24,6 @@
         <span id="global-status-text">Hors ligne</span>
       </div>
       <p>Derniere mise a jour : <span id="lastUpdate">-</span></p>
-      <button id="download-logs-btn" class="about-link" type="button">Télécharger les journaux</button>
       <button id="about-btn" class="about-link" type="button">A propos du projet</button>
     </div>
   </header>
@@ -43,30 +42,25 @@
       </div>
     </article>
 
-    <!-- Etat global calcule par le serveur a partir des quatre LDR -->
+    <!-- Carte Eclairage (4 LDR) -->
     <article class="card" data-id="light">
       <h2>
         <img src="assets/lampe.png" alt="Icone Eclairage" class="card-icon" />
         Eclairage
       </h2>
-      <p class="detail">Etat global des quatre capteurs : <span class="val">-</span></p>
+      <p class="detail">Capteurs actifs : <span class="val">-</span></p>
       <div class="state-container">
         <span class="state-dot"></span>
         <span class="state-text">INCONNU</span>
       </div>
     </article>
 
-    <!-- Carte de surveillance indicative de la charge batterie -->
+    <!-- Carte Batterie (Etats : PLEINE / OK / FAIBLE / INCONNU) -->
     <article class="card" data-id="battery">
       <h2>
-        <span class="card-emoji" aria-hidden="true">🔋</span>
+        <img src="assets/battery.png" alt="Icone Batterie" class="card-icon" />
         Batterie
       </h2>
-      <p class="detail">Niveau : <span class="val">--</span></p>
-      <div class="battery-progress" role="progressbar" aria-label="Niveau de batterie"
-           aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-        <div class="battery-progress-fill unknown"></div>
-      </div>
       <div class="state-container">
         <span class="state-dot"></span>
         <span class="state-text">INCONNU</span>
@@ -83,7 +77,7 @@
         Ce projet a ete concu et developpe par <strong>SONOUNAMETO Kafui Ted-Clovis</strong>, dans le cadre de son stage academique de 2eme annee, sous la tutelle de l'entreprise <strong>BFT GROUP</strong>.
       </p>
       <p>
-        SmartOffice est un dispositif IoT portatif de supervision environnementale. Il permet de surveiller en temps reel la temperature d'une salle (pour s'assurer que la climatisation maintient une temperature adequate) et l'etat de l'eclairage. Les donnees sont transmises via Wi-Fi vers ce tableau de bord cloud.
+        SmartOffice est un dispositif IoT portatif de supervision environnementale. Il permet de surveiller en temps reel la temperature d'une salle, l'etat de l'eclairage et l'etat de la batterie.
       </p>
     </div>
   </div>

@@ -9,6 +9,7 @@
 \geometry{hmargin=2.5cm,vmargin=2.5cm} % Marges de 2.5 cm
 \usepackage[plainpages=false,pdfpagelabels,hidelinks]{hyperref}       % Pour les liens cliquables dans le PDF
 \usepackage{listings}
+\usepackage{multicol}
 \usepackage{xcolor} % Optionnel, pour colorer le code
 \lstset{
 	basicstyle=\ttfamily\small,
@@ -20,6 +21,7 @@
 	breaklines=true,
 	frame=single
 }
+\setlength{\emergencystretch}{2em}
 % --- Pour la police Arial ---
 \usepackage{helvet}
 \renewcommand{\familydefault}{\sfdefault} % Utilise la police sans empattement (Arial/Helvetica) par défaut
@@ -128,6 +130,7 @@
 	\addcontentsline{toc}{chapter}{Remerciements}
 	
 	Je tiens à remercier :
+	{\sloppy
 	\begin{itemize}
 		\item Dieu le Tout-Puissant pour sa grâce et sa protection ;
 		\item Madame GUIDI Clotilde Tognon, Directrice de l'INSTI-Lokossa, pour sa rigueur dans la gestion des activités de l'INSTI ;
@@ -137,6 +140,7 @@
 		\item L'ensemble du personnel administratif de BFT GROUP, pour avoir accepté de partager leurs connaissances avec nous ;
 		\item Tous ceux qui ont contribué de près ou de loin à la réalisation de ce travail.
 	\end{itemize}
+	}
 	
 	% --- Table des matières ---
 	\tableofcontents
@@ -188,28 +192,30 @@
 	
 	\subsection{Cahier des charges simplifié (MVP)}
 	Le prototype répond aux exigences suivantes :
+	{\sloppy
 	\begin{itemize}
 		\item \textbf{Température :} considérer le climatiseur en marche (\texttt{ON}) si $T \le 29{,}0\,^\circ\mathrm{C}$, et à l'arrêt ou en surchauffe (\texttt{OFF}) si $T > 29{,}0\,^\circ\mathrm{C}$ ;
 		\item \textbf{Luminosité :} acquérir quatre valeurs LDR et considérer l'éclairage allumé (\texttt{ON}) si au moins trois valeurs ADC dépassent 250 ;
-		\item \textbf{Signalisation et autonomie :} signaler les états localement et surveiller la tension d'une cellule rechargeable 1S, annoncée à 4,2\,V maximum, avec son module de recharge ;
+		\item \textbf{Surveillance batterie :} transmettre la tension mesurée d'une cellule rechargeable 1S (4,2\,V maximum) afin que le serveur en détermine l'état ;
 		\item \textbf{Sécurité métrologique :} tout capteur défaillant ou hors ligne bascule à l'état \og INCONNU \fg{}, jamais \og OFF \fg{}.
 	\end{itemize}
+	}
 	
 	\section{Présentation du projet SmartOffice}
-	\textbf{SmartOffice} est un système IoT portatif conçu pour superviser la température, l'éclairage d'une salle et l'état estimé de sa batterie. L'ESP32 acquiert les mesures, calcule localement les états et pilote les LEDs même sans Wi-Fi. Le serveur Node.js met les mesures en forme pour le tableau de bord à trois cartes.
+	\textbf{SmartOffice} est un système IoT portatif conçu pour superviser la température, l'éclairage d'une salle et l'état de sa batterie. L'ESP32 acquiert les mesures brutes et les transmet au serveur Node.js, qui calcule les états et les présente sur un tableau de bord à trois cartes.
 	
 	\section{Choix techniques et architecture}
-	L'architecture repose sur trois couches : l'ESP32 (acquisition, calcul local et pilotage des LEDs), le serveur Node.js sur Render (validation, calculs pour l'API et formatage) et le frontend web (affichage des trois états).
+	L'architecture repose sur trois couches : l'ESP32 (acquisition et transmission), le serveur Node.js sur Render (validation et calcul des états) et le frontend web (affichage des trois équipements).
 	
 	\subsection{Le cœur du système (Edge Computing)}
-	J'ai retenu l'\textbf{ESP32 DevKit} pour son processeur et son Wi-Fi natif. Son convertisseur \textbf{ADC1} 12 bits permet de lire les LDR et le pont de mesure de la cellule tout en utilisant le Wi-Fi. La carte est alimentée par la sortie adaptée du module de recharge, selon les limites indiquées par le fabricant de la carte.
+	{\sloppy J'ai retenu l'\textbf{ESP32 DevKit} pour son processeur et son Wi-Fi natif. Son convertisseur \textbf{ADC1} 12 bits permet de lire les LDR et le pont de mesure de la cellule tout en utilisant le Wi-Fi. La carte est alimentée par la sortie adaptée du module de recharge, selon les limites indiquées par le fabricant de la carte.\par}
 	
 	\subsection{Les capteurs}
 	Le montage s'appuie sur une sonde thermique et quatre capteurs de luminosité :
 	\begin{itemize}
 	\item \textbf{Sonde numérique DS18B20 (GPIO 15) :} bus 1-Wire avec résistance de pull-up de 4,7\,k$\Omega$ vers 3,3\,V, mesurant directement la température en $^\circ\mathrm{C}$ et renvoyant \texttt{-127}~$^\circ\mathrm{C}$ en cas de déconnexion.
 		\item \textbf{Photorésistances LDR (GPIO 35, 32, 33 et 36) :} câblées en ponts diviseurs en logique directe (LDR vers 3,3\,V, résistance de 10\,k$\Omega$ au \texttt{GND}) ; la valeur ADC augmente avec l'éclairement. L'état global est \texttt{ON} si au moins trois lectures dépassent 250.
-	\item \textbf{Batterie :} une cellule rechargeable 1S, annoncée à 4,2\,V maximum, est mesurée par un pont diviseur raccordé à GPIO 34. La charge affichée est une estimation indicative par tension, non étalonnée pour cette cellule.
+	\item \textbf{Batterie :} l'ESP32 mesure la tension au GPIO 34 à travers un pont diviseur. Le serveur classe ensuite la batterie selon des seuils de tension (\texttt{FAIBLE}, \texttt{OK}, \texttt{PLEINE} ou \texttt{INCONNU}), sans estimer un pourcentage, pour privilégier la fiabilité et la simplicité.
 	\end{itemize}
 
 	\begin{figure}[htbp]
@@ -230,10 +236,10 @@
 	\end{figure}
 	
 	\subsection{L'architecture logicielle (Edge vs Cloud)}
-	L'ESP32 lit les capteurs, calcule leurs états en local et tente de transmettre chaque seconde une trame CSV de six champs. Elle contient la température, les quatre valeurs LDR et la tension batterie calculée à partir du pont diviseur. Une tâche réseau dédiée maintient les lectures et les LEDs réactives lorsque le Wi-Fi est lent ou indisponible. Le serveur \textbf{Node.js / Express} hébergé sur \textbf{Render} valide les champs, reproduit les calculs pour le JSON du site et marque les données périmées après 30 secondes sans trame.
+	L'ESP32 lit les capteurs et transmet chaque seconde une trame CSV brute de six champs (\texttt{temp,ldr1,ldr2,ldr3,ldr4,batterieV}). Le serveur \textbf{Node.js / Express} hébergé sur \textbf{Render} valide ces mesures, calcule l'état du climatiseur ($T \le 29\,^\circ\mathrm{C}$), l'état de l'éclairage (au moins 3 LDR $> 250$) et l'état de la batterie à partir de la tension, puis expose les trois équipements dans le JSON du site. Les données sont déclarées périmées après 30 secondes sans trame.
 	
 	\subsection{Le protocole de transport}
-	La trame CSV à six champs utilise un tampon fixe. Le firmware calcule les seuils et la tension batterie pour son fonctionnement local; le serveur répète ces calculs afin de produire le JSON du tableau de bord.
+	La trame CSV à six champs utilise un tampon fixe et transporte les mesures brutes : température, quatre lectures ADC des LDR et tension batterie calculée par le pont diviseur. Tous les seuils et états sont déterminés côté serveur.
 	
 	\subsection{Affectation des broches}
 	Le tableau~\ref{tab:broches} récapitule le câblage de l'ESP32 DevKit.
@@ -249,9 +255,6 @@
 			GPIO 15 (1-Wire) & Sonde DS18B20 & Température (+ pull-up 4,7\,k$\Omega$) \\
 			GPIO 35, 32, 33, 36 (ADC1) & Quatre photorésistances LDR & Majorité lumineuse : au moins 3 valeurs > 250 \\
 		GPIO 34 (ADC1) & Pont diviseur cellule & Lecture ADC (10\,k$\Omega$ côté positif, 4,7\,k$\Omega$ côté GND) \\
-			GPIO 25 & LED Température & État calculé localement \\
-			GPIO 26 & LED Lumière & Vote majoritaire local \\
-			GPIO 27 / 14 & LEDs batterie faible / pleine & Pilotage local sous 3,4 V / au-dessus de 4,1 V \\
 			\hline
 		\end{tabular}
 		\caption{Affectation des broches de l'ESP32 (MVP)}
@@ -283,42 +286,53 @@
 
 	\lstinputlisting[language=C++, caption={Firmware ESP32 (\texttt{hardware/\allowbreak{}esp32/\allowbreak{}demo\_mvp.ino})}]{hardware/esp32/demo_mvp.ino}
 
-	\lstinputlisting[language=Java, caption={Serveur Node.js (\texttt{server/index.js})}]{server/index.js}
+	\begin{multicols}{2}
+	\lstinputlisting[language=Java,basicstyle=\ttfamily\scriptsize,caption={Serveur Node.js (\texttt{server/index.js})}]{server/index.js}
+	\end{multicols}
 	
 	\section{Réalisation et prototypage}
 	Le prototype est assemblé sur plaque d'essai autour d'une cellule rechargeable et de son module. Le pont de mesure utilise une résistance de 10\,k$\Omega$ côté positif et de 4,7\,k$\Omega$ côté GND; l'alimentation de l'ESP32 respecte la sortie prévue par le module et les limites de la carte.
 
 	\begin{figure}[htbp]
-		\centering
-		\includegraphics[width=0.85\textwidth]{rapport_images/montage_physique.jpg}
-		\caption{Montage physique du prototype MVP sur plaque d'essai.}
-		\label{fig:montage}
+	\centering
+	\begin{minipage}[t]{0.47\textwidth}
+	    \centering
+	    \includegraphics[width=\textwidth,height=6cm,keepaspectratio]{rapport_images/montage_physique.jpg}
+	    \caption{Prototype SmartOffice sur plaque d'essai.}
+	    \label{fig:montage}
+	\end{minipage}
+	\hfill
+	\begin{minipage}[t]{0.47\textwidth}
+	    \centering
+	    \includegraphics[width=\textwidth,height=6cm,keepaspectratio]{rapport_images/20261127_155917.jpg}
+	    \caption{Boîtier du prototype.}
+	    \label{fig:boitier}
+	\end{minipage}
 	\end{figure}
 	
 	\subsection{Scénarios de validation}
 	Les scénarios de vérification de la chaîne sont :
 	\begin{enumerate}
-		\item \textbf{Éclairage majoritaire :} si trois lectures LDR ou plus dépassent 250 ADC, la synthèse et la LED GPIO 26 passent à \texttt{ON}.
-		\item \textbf{Éclairage minoritaire :} si moins de trois lectures dépassent 250 ADC, la synthèse et la LED GPIO 26 passent à \texttt{OFF}; le site conserve une seule carte d’éclairage global.
-		\item \textbf{Surveillance batterie :} le firmware estime le pourcentage linéairement entre 3,3 V = 0\,\% et 4,2 V = 100\,\%. Sous 3,4 V, la LED GPIO 27 clignote; au-dessus de 4,1 V, la LED GPIO 14 s'allume. L'estimation reste indicative et une valeur hors plage est déclarée inconnue.
+		\item \textbf{Éclairage majoritaire :} si trois lectures LDR ou plus dépassent 250 ADC, le serveur et la carte Éclairage passent à \texttt{ON}.
+		\item \textbf{Éclairage minoritaire :} si moins de trois lectures dépassent 250 ADC, l'état calculé et affiché passe à \texttt{OFF}.
+		\item \textbf{Surveillance batterie :} une tension sous 3,4\,V produit l'état \texttt{FAIBLE}; au-dessus de 4,1\,V, l'état devient \texttt{PLEINE}; entre les deux, il est \texttt{OK}. Une mesure hors plage donne \texttt{INCONNU}.
+		\item \textbf{Simulation de batterie faible :} une tension inférieure à 3,4\,V est transmise et le site affiche \texttt{FAIBLE}.
 		\item \textbf{Capteur invalide :} une valeur \texttt{ERR} est publiée en \texttt{INCONNU} sans invalider les autres mesures de la trame.
 	\end{enumerate}
 	
 	\section{Apports du stage}
-	Ce stage m'a permis de maîtriser l'acquisition embarquée sur ESP32 (bus 1-Wire, ADC1, alimentation \texttt{VIN}, code C++ non bloquant avec \texttt{millis()} et \texttt{snprintf}), le développement d'une API REST Node.js déployée sur Render ainsi que la gestion itérative d'un projet IoT jusqu'à la livraison d'un MVP fiable.
+	Ce stage m'a permis de maîtriser l'acquisition embarquée sur ESP32 (bus 1-Wire, ADC1, alimentation \texttt{VIN} et transmission HTTP), le développement d'une API REST Node.js déployée sur Render ainsi que la gestion itérative d'un projet IoT jusqu'à la livraison d'un MVP.
 	
-	\section{Stratégies d'optimisation énergétique}
-	Le Wi-Fi utilise le mode économie d'énergie. La cadence de démonstration est d'une transmission par seconde; une tâche FreeRTOS séparée gère HTTPS afin que les lectures locales et les LEDs ne soient pas bloquées par le réseau. Hors Wi-Fi, l'ESP32 continue d'acquérir les capteurs, de piloter ses LEDs et d'afficher son état au moniteur série.
-
-	La conversion du DS18B20 est asynchrone et sa résolution est réglée à 10 bits, ce qui raccourcit le temps de mesure sans bloquer la boucle. La LED batterie faible n'est activée que 150\,ms toutes les deux secondes. Le système reste éveillé pour la mesure continue et le pilotage local; il n'utilise pas le mode deep sleep.
+	\section{Fonctionnement temps réel}
+	L'ESP32 fonctionne en mode temps réel continu, sans économie d'énergie, afin de garantir une réactivité immédiate des mesures.
 
 	\section{Journalisation et diagnostic}
-Le moniteur série affiche les mesures brutes, les changements de connexion Wi-Fi et les réponses HTTP à 115200 bauds. Le serveur enregistre chaque trame avec les quatre valeurs LDR et les états calculés; le navigateur journalise les échecs d’accès à l’API. Les journaux conservés côté serveur sont téléchargeables depuis le tableau de bord ou via \texttt{/api/logs?limit=500}. Ils sont gardés en mémoire et sont réinitialisés au redémarrage du service.\par
+Le système est configuré pour être totalement autonome. Le moniteur série n'est utilisé qu'à des fins de débogage critique. Les alertes critiques sont présentées sur le tableau de bord.\par
 
 \section{Difficultés rencontrées}
 	\begin{itemize}
 		\item \textbf{Erreur \texttt{-127}~$^\circ\mathrm{C}$ du DS18B20 :} corrigée par l'ajout d'une résistance de pull-up de 4,7\,k$\Omega$ entre la ligne de données et le 3,3\,V; les lectures invalides sont transmises comme \texttt{"ERR"}.
-		\item \textbf{Cadencement du firmware :} le recours à \texttt{millis()} et à la conversion asynchrone du DS18B20 maintient la boucle réactive.
+		\item \textbf{Cadencement du firmware :} la lecture des capteurs et la transmission HTTP sont séquencées dans une boucle visant une période d'une seconde.
 		\item \textbf{Démarrage à froid de Render :} l'écran de chargement et l'appel initial au service accompagnent le réveil du serveur avant l'affichage du tableau de bord.
 		\item \textbf{Capteurs défaillants :} les valeurs invalides sont traitées séparément, publiées comme \texttt{null} et affichées à l'état \texttt{INCONNU}, sans masquer l'autre mesure.
 	\end{itemize}
@@ -326,8 +340,8 @@ Le moniteur série affiche les mesures brutes, les changements de connexion Wi-F
 	\chapter*{Conclusion}
 	\addcontentsline{toc}{chapter}{Conclusion}
 	
-	Ce stage au sein de BFT Group a abouti à la conception, au câblage et à la validation de \textbf{SmartOffice}, un dispositif IoT portatif qui supervise la température, l'éclairage d'une salle et l'état estimé d'une cellule rechargeable. Les informations sont signalées localement par quatre LEDs et présentées sur un tableau de bord web hébergé sur Render.
+	Ce stage au sein de BFT Group a abouti à la conception, au câblage et à la validation de \textbf{SmartOffice}, un dispositif IoT portatif qui supervise la température, l'éclairage d'une salle et l'état d'une cellule rechargeable. Les mesures sont transmises à un serveur et présentées sur un tableau de bord web hébergé sur Render.
 
-	La réalisation m'a permis de consolider mes compétences en électronique embarquée, en communication IoT et en développement fullstack, depuis l'acquisition des mesures jusqu'à leur présentation dans l'interface web.
+	La réalisation m'a permis de consolider mes compétences en électronique embarquée, en communication IoT et en développement fullstack, depuis l'acquisition des mesures jusqu'à leur présentation dans l'interface web. En perspective pour une future version V2, le calcul précis du pourcentage de charge (SoC) par interpolation est envisagé afin d'affiner le suivi énergétique.
 	
 \end{document}

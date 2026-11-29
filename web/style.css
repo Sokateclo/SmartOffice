@@ -106,109 +106,86 @@ header {
    ============================================================================ */
 #cards {
   display: grid;
-  gap: 1.5rem;
-  padding: 1.5rem 2rem 5rem 2rem; /* Marge inférieure de 5rem pour ne pas chevaucher la barre d'alerte */
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 2.25rem;
+  padding: 3rem 2.5rem 6rem;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  max-width: 1400px;
+  margin: 0 auto;
 }
 
-/* ============================================================================
-   5. COMPOSANT CARTE D'ÉQUIPEMENT (.CARD)
-   ============================================================================ */
+/* Carte d'equipement lisible */
 .card {
   background-color: #ffffff;
-  border-radius: 14px;
-  padding: 1.5rem;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+  border-radius: 16px;
+  padding: 2.25rem;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
   border: 1px solid var(--border-light);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.09);
 }
 
 .card h2 {
-  margin: 0 0 1rem 0;
-  font-size: 1.15rem;
+  margin: 0 0 1.2rem 0;
+  font-size: 1.35rem;
   color: #1e293b;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .card-icon {
-  width: 26px;
-  height: 26px;
+  width: 42px;
+  height: 42px;
   object-fit: contain;
 }
 
 .card .detail {
   color: #64748b;
   margin: 0 0 1.2rem 0;
-  font-size: 0.95rem;
+  font-size: 1.2rem;
 }
 
 .card .val {
   font-weight: 700;
+  font-size: 1.25rem;
   color: #0f172a;
 }
 
-.battery-progress {
-  width: 100%;
-  height: 14px;
-  margin: 0 0 1.2rem;
-  overflow: hidden;
-  border-radius: 999px;
-  background: #e2e8f0;
-}
-
-.battery-progress-fill {
-  width: 0;
-  height: 100%;
-  border-radius: inherit;
-  transition: width 0.35s ease, background-color 0.35s ease;
-}
-
-.battery-progress-fill.good { background-color: #1e9e5a; }
-.battery-progress-fill.warning { background-color: #f59e0b; }
-.battery-progress-fill.critical { background-color: #ef4444; }
-.battery-progress-fill.unknown { background-color: #94a3b8; }
-
-/* Conteneur d'affichage de l'état (Pastille + Libellé textuel) */
+/* Conteneur d'affichage de l'etat */
 .state-container {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: 1.25rem;
 }
 
 .state-dot {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   background-color: var(--off);
   transition: background-color 0.3s ease;
 }
 
-/* ============================================================================
-   6. DÉCLINAISONS DE COULEURS SELON L'ÉTAT (PILOTÉES PAR JAVASCRIPT)
-   ============================================================================ */
-
-/* État ON : Équipement en marche (Vert) */
+/* Couleurs selon l'etat */
 .card.on .state-dot { background-color: var(--on); }
 .card.on .state-text { color: var(--on); }
 
-/* État OFF : Équipement éteint (Gris) */
 .card.off .state-dot { background-color: var(--off); }
 .card.off .state-text { color: var(--off); }
 
-/* Alerte de batterie faible (valeur estimee) */
 .card.low .state-dot { background-color: var(--offline); }
 .card.low .state-text { color: var(--offline); }
 
-/* État INCONNU : Incertain ou capteur déconnecté (Jaune/Orange) */
 .card.unknown .state-dot { background-color: var(--unknown); }
 .card.unknown .state-text { color: var(--unknown); }
 
