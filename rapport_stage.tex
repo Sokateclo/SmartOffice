@@ -85,8 +85,9 @@
 		\textbf{DÉPARTEMENT :} Génie Électrique et Informatique (GEI)\\
 		\textbf{OPTION :} Informatique et Télécommunications\\
 		\textbf{Niveau :} 2\textsuperscript{e} année\\
+		\textbf{Période de stage :} du 02 au 28 novembre 2026\\
 		
-		\vspace{1cm}
+		\vspace{0.8cm}
 		
 		% --- Titre dans un cadre arrondi ---
 		\begin{tikzpicture}
@@ -110,7 +111,7 @@
 			\begin{flushright}
 				\textbf{\underline{Sous la supervision de :}}\\
 				\vspace{0.2cm}
-				M. Kim
+				M. Kim Myung Godwin Emmanuel ETOUH
 			\end{flushright}
 		\end{minipage}
 		
@@ -133,12 +134,13 @@
 	{\sloppy
 	\begin{itemize}
 		\item Dieu le Tout-Puissant pour sa grâce et sa protection ;
-		\item Madame GUIDI Clotilde Tognon, Directrice de l'INSTI-Lokossa, pour sa rigueur dans la gestion des activités de l'INSTI ;
-		\item Madame DEGUENON Justine, Chef du département Génie Électrique et Informatique (GEI), pour nous avoir offert l'opportunité de réaliser ce stage académique ;
-		\item Monsieur *********, Directeur Général, pour l'accueil et le soutien dont il a fait preuve tout au long du stage ;
-		\item Monsieur Kim, Tuteur de stage, pour l'accueil et le soutien dont il a fait preuve à notre égard tout au long de notre stage ;
-		\item L'ensemble du personnel administratif de BFT GROUP, pour avoir accepté de partager leurs connaissances avec nous ;
-		\item Tous ceux qui ont contribué de près ou de loin à la réalisation de ce travail.
+		\item Madame Clotilde Tognon GUIDI, Directrice de l'INSTI-Lokossa, pour sa rigueur dans la gestion des activités de l'institut ;
+		\item Madame Justine DEGUENON, Chef du département Génie Électrique et Informatique (GEI), pour m'avoir offert l'opportunité de réaliser ce stage académique ;
+		\item Monsieur Amos AVOCE, Président-Directeur Général de BFT Group, pour l'accueil et le soutien dont il a fait preuve tout au long de mon stage ;
+		\item Monsieur Aimé DEGBEY, Chef du service Recherche et Développement, pour ses conseils avisés et ses recommandations techniques ;
+		\item Monsieur Kim Myung ETOUH, mon tuteur de stage, pour sa disponibilité, son accompagnement et son encadrement quotidien ;
+		\item L'ensemble du personnel de BFT Group, pour le partage d'expérience et la qualité de leur accueil ;
+		\item Tous ceux qui ont contribué, de près ou de loin, à la réalisation de ce travail.
 	\end{itemize}
 	}
 	
@@ -149,46 +151,34 @@
 	\chapter*{Introduction}
 	\addcontentsline{toc}{chapter}{Introduction}
 
-	Dans le cadre de ma formation à l'Institut National Supérieur de Technologie Industrielle (INSTI-Lokossa), j'ai effectué un stage académique du 02 au 28 novembre 2026 au sein de \textbf{BFT Group} (\textit{Banking and Financial Technologies Group}). La mission confiée portait sur la conception d'un système IoT autonome, portatif et strictement non invasif (en \textbf{lecture seule}, sans intervention sur le réseau 230\,V) pour superviser l'environnement d'une salle.
-
-	Le prototype MVP \textbf{SmartOffice} associe un ESP32, une sonde DS18B20, quatre photorésistances LDR, une mesure de l'état d'une cellule rechargeable 1S (4,2\,V maximum), un serveur Node.js hébergé sur Render et un tableau de bord web. Ce rapport présente l'entreprise BFT Group, puis l'architecture, la réalisation et la validation du système.
+	Dans le cadre de ma deuxième année de formation en Génie Électrique et Informatique à l'Institut National Supérieur de Technologie Industrielle de Lokossa (INSTI-Lokossa), j'ai effectué un stage académique du 02 au 28 novembre 2026 au sein de \textbf{BFT Group} (\textit{Banking and Financial Technologies Group}). Ce stage a porté sur la conception d'une solution de supervision environnementale strictement non invasive et en lecture seule, fonctionnant sans aucune intervention sur le réseau électrique 230\,V. L'objectif du projet \textbf{SmartOffice} a ainsi été de développer et de valider un prototype IoT portatif autour d'un microcontrôleur ESP32 afin de surveiller en temps réel la température et l'éclairage d'une salle ainsi que l'état de la batterie du dispositif, de piloter une signalisation locale par LEDs et de publier les mesures vers un serveur Node.js hébergé sur Render et un tableau de bord web.
 	
 	\newpage
 	
 	\chapter{Présentation de BFT Group}
 	
 	\section{Identification de l'entreprise}
-	BFT Group, pour \textit{Banking and Financial Technologies Group}, est une startup béninoise spécialisée dans la technologie financière (fintech). Née de la rencontre de trois jeunes Africains, l'entreprise est tournée vers l'inclusion financière. Elle intervient dans un secteur en pleine expansion et propose des services variés allant de l'évaluation de la maturité digitale à la mise en place d'infrastructures sécurisées, en passant par le déploiement de plateformes, la formation et le support technique. Ses solutions s'adressent principalement aux institutions de microfinance (IMF), aux banques postales, aux sociétés d'assurance et aux régulateurs.
+	\textbf{BFT Group} (\textit{Banking and Financial Technologies Group}) est une entreprise béninoise spécialisée dans la technologie financière (fintech) et engagée en faveur de l'inclusion financière en Afrique. Son siège social est implanté à Cotonou, au Bénin, dans le quartier Cadjehoun, à l'Immeuble Festival des Glaces (2\textsuperscript{e} étage, bureau 204 ; adresse postale : 04 BP 1148, Cotonou). Elle conçoit et déploie des solutions de digitalisation, de monétique et de paiement électronique destinées aux banques, aux institutions de microfinance (IMF), aux banques postales, aux régies financières et aux sociétés d'assurance.
 	
-	\section{Situation géographique}
-	Le siège de BFT Group est situé au cœur de Cotonou, au Bénin, plus précisément dans le quartier Cadjehoun, à l'Immeuble Festival des Glaces (2\textsuperscript{e} étage, bureau 204). Son adresse postale est 04 BP 1148, Cotonou. Au-delà de cette implantation locale, l'entreprise déclare une présence dans douze pays africains et collabore avec des partenaires de renom tels que la FUCEC (Togo), la FECECAM (Bénin), la FCBB (Burkina Faso) et le PAMECAS (Sénégal). Cette présence régionale témoigne de l'ambition de BFT Group de s'imposer comme un acteur clé de la fintech en Afrique.
+	\section{Historique et fondateurs}
+	BFT Group est née en 2017 de la rencontre de trois jeunes entrepreneurs africains, parmi lesquels \textbf{M. Amos AVOCE} (co-fondateur et Président-Directeur Général) et \textbf{M. Olivier KOUETE} (co-fondateur et Directeur Innovation et Sécurité), animés par la volonté de faciliter l'accès aux services financiers pour les populations non bancarisées. D'abord lancée sous le nom de \textit{Bénin FinTech (BFT)} avec l'appui de partenaires technologiques internationaux notamment en Allemagne pour la recherche et la sécurité, la structure s'est progressivement imposée sur le marché ouest-africain (notamment au Bénin et au Burkina Faso) grâce à sa plateforme modulaire \textbf{SmartBFT} et à ses solutions phares telles que \textbf{SmartPay} (digitalisation des opérations d'épargne, de tontine et de crédit) et \textbf{SmartAgri} (financement agricole).
 	
-	\section{Historique de création de BFT Group}
-	L'histoire de BFT Group, à l'origine appelée Benin FinTech (BFT), commence en 2017 avec la rencontre de ses trois fondateurs.\footnote{Il est à noter que certaines sources, comme CB Insights et Dealroom, indiquent une création en 2019. Cette date pourrait correspondre à l'immatriculation officielle ou au lancement commercial de l'entreprise.} L'entreprise s'est d'abord illustrée dans les domaines de la finance digitale, de la monétique, du data management, de la cybersécurité et du paiement électronique. Au fil des années, elle a évolué pour devenir un groupe multisectoriel, couvrant désormais le numérique, les infrastructures, le tourisme et les biens de consommation. Des produits phares comme SmartPay et SmartAgri ont été développés, et l'entreprise a bénéficié d'une subvention d'environ 44 000 dollars, selon la plateforme Dealroom, pour soutenir son développement.
+	\section{Missions et domaines d'intervention}
+	La mission première de BFT Group consiste à fournir à ses clients-partenaires des solutions technologiques sécurisées, innovantes et adaptées aux réalités africaines afin de renforcer l'inclusion et le bien-être financier des populations. Ses domaines d'intervention couvrent :
+	\begin{itemize}
+		\item la finance digitale et la dématérialisation des services financiers ;
+		\item la monétique et le paiement électronique ;
+		\item la gestion de données (\textit{data management}) et la cybersécurité ;
+		\item le déploiement d'infrastructures cloud sécurisées, la formation et le support technique.
+	\end{itemize}
 	
-	\section{Membres fondateurs}
-	BFT Group a été fondée par trois entrepreneurs, bien que seuls deux d'entre eux soient publiquement identifiés. Il s'agit d'Olivier KOUETE, Directeur général et cofondateur, et d'Amos AVOCE, entrepreneur digital béninois et ancien du Groupe ADS (Africa Development Solutions). Le nom du troisième fondateur n'est pas accessible au public. Par ailleurs, Cherif ADJAHO occupe le poste de secrétaire général, sans que son statut de fondateur ne soit confirmé.
-	
-	\section{Mission de BFT Group}
-	La mission de BFT Group se décline à deux niveaux. En tant qu'entreprise fintech, elle vise à fournir à ses clients-partenaires des solutions technologiques adaptées aux réalités africaines afin d'améliorer l'inclusion et le bien-être financiers des populations. En tant que groupe, sa mission est de contribuer activement à l'amélioration des conditions de vie des populations africaines à travers ses différents secteurs d'activité. Portée par des valeurs de passion, d'intégrité, d'innovation, d'esprit d'équipe et de qualité, l'entreprise nourrit l'ambition de devenir un acteur majeur dans les pays francophones d'Afrique.
-	
-	\section{Activités et domaines d'intervention}
-	BFT Group intervient dans plusieurs domaines techniques, notamment la finance digitale, la monétique, le data management, la cybersécurité et le paiement électronique. Ses services comprennent l'évaluation de la maturité digitale, la planification stratégique, la mise en place d'infrastructures sécurisées, le déploiement de plateformes, la formation et le support technique. L'entreprise s'adresse principalement aux institutions de microfinance, aux banques postales, aux sociétés d'assurance et aux régies financières. Soucieuse de rester à la pointe de la technologie, elle a organisé, en mars 2026, une rencontre sur l'intelligence artificielle appliquée à la microfinance, en partenariat avec l'APSFD. Enfin, BFT Group prône la collaboration plutôt que la concurrence avec les banques et les institutions de microfinance, comme l'a souligné son Directeur général.
-	
-	\section{Organisation structurelle de BFT Group}
-	L'organisation interne de BFT Group s'articule autour d'une direction générale et de plusieurs départements clés, comme le montre l'organigramme ci-dessous :
-	
-	\begin{figure}[htbp]
-		\centering
-		\includegraphics[width=0.9\textwidth]{rapport_images/organigramme_bft.png}
-		\caption{Organigramme de BFT Group}
-		\label{fig:organigramme}
-	\end{figure}
+	\section{Organisation et équipe d'encadrement}
+	Au-delà de ses activités financières, BFT Group accorde une place importante à l'innovation interne et à l'optimisation de ses environnements de travail. C'est dans cette dynamique que j'ai intégré le pôle technique de l'entreprise. J'ai réalisé mon stage sous la direction de \textbf{M. Aimé DEGBEY}, Chef du service Recherche et Développement (R\&D), et sous la supervision directe de \textbf{M. Kim Myung ETOUH}, mon tuteur de stage. Leur suivi régulier m'a permis d'affiner mes choix d'architecture, d'assurer la cohérence entre le matériel embarqué et le serveur applicatif, et de valider le bon fonctionnement de bout en bout du prototype \textbf{SmartOffice}.
 	
 	\chapter{Déroulement du stage et Projet SmartOffice}
 	
 	\section{Contexte et problématique}
-	Dans les bureaux tertiaires, des climatiseurs défaillants ou des éclairages laissés allumés après le départ des occupants génèrent des surcoûts et de l'inconfort. La problématique retenue pour ce stage était la suivante : \textit{comment superviser à distance la température et l'éclairage d'une salle de manière portative, fiable et sans aucune intervention sur l'installation électrique 230\,V ?}
+	Dans les bureaux tertiaires, des climatiseurs ou des éclairages laissés allumés après le départ des occupants génèrent des surcoûts et de l'inconfort. La problématique retenue pour ce stage était la suivante : \textit{comment superviser à distance la température et l'éclairage d'une salle de manière portative, fiable et sans aucune intervention sur l'installation électrique 230\,V ?}
 	
 	\subsection{Cahier des charges simplifié (MVP)}
 	Le prototype répond aux exigences suivantes :
@@ -247,14 +237,16 @@
 	\begin{table}[htbp]
 		\centering
 		\small
-		\begin{tabular}{|p{2.8cm}|p{4.0cm}|p{7.5cm}|}
+		\begin{tabular}{|p{3.0cm}|p{4.0cm}|p{7.3cm}|}
 			\hline
 			\textbf{Broche} & \textbf{Composant} & \textbf{Rôle} \\
 			\hline
-		Alimentation & Cellule 1S et module de recharge & Sortie adaptée à la carte; tension max annoncée de la cellule : 4,2\,V \\
-			GPIO 15 (1-Wire) & Sonde DS18B20 & Température (+ pull-up 4,7\,k$\Omega$) \\
-			GPIO 35, 32, 33, 36 (ADC1) & Quatre photorésistances LDR & Majorité lumineuse : au moins 3 valeurs > 250 \\
-		GPIO 34 (ADC1) & Pont diviseur cellule & Lecture ADC (10\,k$\Omega$ côté positif, 4,7\,k$\Omega$ côté GND) \\
+			Alimentation & Cellule 1S et module de recharge & Sortie adaptée à la carte ; tension max annoncée de la cellule : 4,2\,V \\
+			GPIO 15 (1-Wire) & Sonde DS18B20 & Température (+ pull-up 4,7\,k$\Omega$ vers 3,3\,V) \\
+			GPIO 35, 32, 33, 36 (ADC1) & Quatre photorésistances LDR & Éclairage \texttt{ON} si au moins 3 valeurs $> 250$ ADC \\
+			GPIO 34 (ADC1) & Pont diviseur batterie & Mesure de tension (10\,k$\Omega$ côté positif, 4,7\,k$\Omega$ au GND) \\
+			GPIO 25 / 26 & LEDs climatiseur et lumière & Signalisation locale ($T \le 29\,^\circ\mathrm{C}$ et vote 3/4 LDR) \\
+			GPIO 27 / 14 & LEDs batterie faible / pleine & Clignote sous 3,40\,V / allumée au-dessus de 4,10\,V \\
 			\hline
 		\end{tabular}
 		\caption{Affectation des broches de l'ESP32 (MVP)}
@@ -276,7 +268,7 @@
 		\begin{minipage}[t]{0.47\textwidth}
 			\centering
 			\includegraphics[width=\textwidth]{rapport_images/apropos.png}
-			\caption{Fenêtre modale « À propos ». }
+			\caption{Fenêtre modale \og À propos \fg{}.}
 			\label{fig:modal}
 		\end{minipage}
 	\end{figure}
@@ -313,18 +305,19 @@
 	\subsection{Scénarios de validation}
 	Les scénarios de vérification de la chaîne sont :
 	\begin{enumerate}
+		\item \textbf{Climatiseur :} si $T \le 29{,}0\,^\circ\mathrm{C}$, l'état et la LED GPIO 25 passent à \texttt{ON} ; au-dessus de $29{,}0\,^\circ\mathrm{C}$, ils passent à \texttt{OFF}.
 		\item \textbf{Éclairage majoritaire :} si trois lectures LDR ou plus dépassent 250 ADC, le serveur et la carte Éclairage passent à \texttt{ON}.
 		\item \textbf{Éclairage minoritaire :} si moins de trois lectures dépassent 250 ADC, l'état calculé et affiché passe à \texttt{OFF}.
 		\item \textbf{Surveillance batterie :} une tension sous 3,4\,V produit l'état \texttt{FAIBLE}; au-dessus de 4,1\,V, l'état devient \texttt{PLEINE}; entre les deux, il est \texttt{OK}. Une mesure hors plage donne \texttt{INCONNU}.
-		\item \textbf{Simulation de batterie faible :} une tension inférieure à 3,4\,V est transmise et le site affiche \texttt{FAIBLE}.
+		\item \textbf{Simulation de batterie faible :} sous une tension inférieure à 3,4\,V, la LED GPIO 27 clignote et le site affiche \texttt{FAIBLE}.
 		\item \textbf{Capteur invalide :} une valeur \texttt{ERR} est publiée en \texttt{INCONNU} sans invalider les autres mesures de la trame.
 	\end{enumerate}
 	
 	\section{Apports du stage}
-	Ce stage m'a permis de maîtriser l'acquisition embarquée sur ESP32 (bus 1-Wire, ADC1, alimentation \texttt{VIN} et transmission HTTP), le développement d'une API REST Node.js déployée sur Render ainsi que la gestion itérative d'un projet IoT jusqu'à la livraison d'un MVP.
+	Ce stage m'a permis de maîtriser l'acquisition embarquée sur ESP32 (bus 1-Wire, ADC1, alimentation par module de recharge et transmission HTTP), le développement d'une API REST Node.js déployée sur Render ainsi que la gestion itérative d'un projet IoT jusqu'à la livraison d'un MVP.
 	
 	\section{Fonctionnement temps réel}
-	L'ESP32 fonctionne en mode temps réel continu, sans économie d'énergie, afin de garantir une réactivité immédiate des mesures.
+	L'ESP32 fonctionne en mode temps réel continu afin de garantir une réactivité immédiate des mesures et des LEDs locales.
 
 	\section{Journalisation et diagnostic}
 Le système est configuré pour être totalement autonome. Le moniteur série n'est utilisé qu'à des fins de débogage critique. Les alertes critiques sont présentées sur le tableau de bord.\par
@@ -340,8 +333,8 @@ Le système est configuré pour être totalement autonome. Le moniteur série n'
 	\chapter*{Conclusion}
 	\addcontentsline{toc}{chapter}{Conclusion}
 	
-	Ce stage au sein de BFT Group a abouti à la conception, au câblage et à la validation de \textbf{SmartOffice}, un dispositif IoT portatif qui supervise la température, l'éclairage d'une salle et l'état d'une cellule rechargeable. Les mesures sont transmises à un serveur et présentées sur un tableau de bord web hébergé sur Render.
+	Ce stage effectué du 02 au 28 novembre 2026 au sein de BFT Group a permis de concevoir, câbler et valider le prototype \textbf{SmartOffice}, une chaîne IoT \textit{Edge-to-Cloud} complète reposant sur un ESP32 en fonctionnement temps réel, une API Node.js/Express hébergée sur Render et un tableau de bord web supervisant température, éclairage et état batterie d'une salle.
 
-	La réalisation m'a permis de consolider mes compétences en électronique embarquée, en communication IoT et en développement fullstack, depuis l'acquisition des mesures jusqu'à leur présentation dans l'interface web. En perspective pour une future version V2, le calcul précis du pourcentage de charge (SoC) par interpolation est envisagé afin d'affiner le suivi énergétique.
+	En perspectives d'évolution, une future version pourra intégrer un capteur de courant pour le suivi énergétique des équipements ainsi que le mode \textit{Deep Sleep} afin d'optimiser l'autonomie sur batterie.
 	
 \end{document}
