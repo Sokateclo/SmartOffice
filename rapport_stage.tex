@@ -111,7 +111,7 @@
 			\begin{flushright}
 				\textbf{\underline{Sous la supervision de :}}\\
 				\vspace{0.2cm}
-				M. Kim Myung Godwin Emmanuel ETOUH
+				M. Kim Myung ETOUH
 			\end{flushright}
 		\end{minipage}
 		
@@ -151,7 +151,7 @@
 	\chapter*{Introduction}
 	\addcontentsline{toc}{chapter}{Introduction}
 
-	Dans le cadre de ma deuxième année de formation en Génie Électrique et Informatique à l'Institut National Supérieur de Technologie Industrielle de Lokossa (INSTI-Lokossa), j'ai effectué un stage académique du 02 au 28 novembre 2026 au sein de \textbf{BFT Group} (\textit{Banking and Financial Technologies Group}). Ce stage a porté sur la conception d'une solution de supervision environnementale strictement non invasive et en lecture seule, fonctionnant sans aucune intervention sur le réseau électrique 230\,V. L'objectif du projet \textbf{SmartOffice} a ainsi été de développer et de valider un prototype IoT portatif autour d'un microcontrôleur ESP32 afin de surveiller en temps réel la température et l'éclairage d'une salle ainsi que l'état de la batterie du dispositif, de piloter une signalisation locale par LEDs et de publier les mesures vers un serveur Node.js hébergé sur Render et un tableau de bord web.
+	Dans le cadre de ma deuxième année de formation en Génie Électrique et Informatique à l'Institut National Supérieur de Technologie Industrielle de Lokossa (INSTI-Lokossa), j'ai effectué un stage académique du 02 au 28 novembre 2026 au sein de \textbf{BFT Group} (\textit{Banking and Financial Technologies Group}). Ce stage a porté sur la conception d'une solution de supervision environnementale strictement non invasive et en lecture seule, fonctionnant sans aucune intervention sur le réseau électrique 230\,V. L'objectif du projet \textbf{SmartOffice} a ainsi été de développer et de valider un prototype IoT portatif autour d'un microcontrôleur ESP32 afin de superviser la température et l'éclairage d'une salle ainsi que l'état de la batterie du dispositif, de piloter une signalisation locale par LEDs et de publier les mesures vers un serveur Node.js hébergé sur Render et un tableau de bord web, selon une période nominale d'une seconde susceptible d'être allongée par les lectures et la transmission HTTPS.
 	
 	\newpage
 	
@@ -186,13 +186,13 @@
 	\begin{itemize}
 		\item \textbf{Température :} considérer le climatiseur en marche (\texttt{ON}) si $T \le 29{,}0\,^\circ\mathrm{C}$, et à l'arrêt ou en surchauffe (\texttt{OFF}) si $T > 29{,}0\,^\circ\mathrm{C}$ ;
 		\item \textbf{Luminosité :} acquérir quatre valeurs LDR et considérer l'éclairage allumé (\texttt{ON}) si au moins trois valeurs ADC dépassent 250 ;
-		\item \textbf{Surveillance batterie :} transmettre la tension mesurée d'une cellule rechargeable 1S (4,2\,V maximum) afin que le serveur en détermine l'état ;
+		\item \textbf{Surveillance batterie :} transmettre la tension mesurée d'une cellule rechargeable 1S (4,2\,V maximum) afin que l'ESP32 pilote sa signalisation locale et que le serveur calcule l'état présenté au tableau de bord ;
 		\item \textbf{Sécurité métrologique :} tout capteur défaillant ou hors ligne bascule à l'état \og INCONNU \fg{}, jamais \og OFF \fg{}.
 	\end{itemize}
 	}
 	
 	\section{Présentation du projet SmartOffice}
-	\textbf{SmartOffice} est un système IoT portatif conçu pour superviser la température, l'éclairage d'une salle et l'état de sa batterie. L'ESP32 acquiert les mesures brutes et les transmet au serveur Node.js, qui calcule les états et les présente sur un tableau de bord à trois cartes.
+	\textbf{SmartOffice} est un système IoT portatif conçu pour superviser la température, l'éclairage d'une salle et l'état de sa batterie. L'ESP32 acquiert les mesures brutes, calcule localement les états pour ses LEDs, puis transmet les données au serveur Node.js, qui recalcule les états et les présente sur un tableau de bord à trois cartes.
 	
 	\section{Choix techniques et architecture}
 	L'architecture repose sur trois couches : l'ESP32 (acquisition et transmission), le serveur Node.js sur Render (validation et calcul des états) et le frontend web (affichage des trois équipements).
@@ -203,9 +203,9 @@
 	\subsection{Les capteurs}
 	Le montage s'appuie sur une sonde thermique et quatre capteurs de luminosité :
 	\begin{itemize}
-	\item \textbf{Sonde numérique DS18B20 (GPIO 15) :} bus 1-Wire avec résistance de pull-up de 4,7\,k$\Omega$ vers 3,3\,V, mesurant directement la température en $^\circ\mathrm{C}$ et renvoyant \texttt{-127}~$^\circ\mathrm{C}$ en cas de déconnexion.
+	\item \textbf{Sonde numérique DS18B20 (GPIO 15) :} bus 1-Wire avec résistance de pull-up de 4,7\,k$\Omega$ vers 3,3\,V, mesurant directement la température en $^\circ\mathrm{C}$. Une lecture invalide (par exemple \texttt{-127}~$^\circ\mathrm{C}$ en cas de déconnexion) est transmise sous la forme du jeton \texttt{ERR}.
 		\item \textbf{Photorésistances LDR (GPIO 35, 32, 33 et 36) :} câblées en ponts diviseurs en logique directe (LDR vers 3,3\,V, résistance de 10\,k$\Omega$ au \texttt{GND}) ; la valeur ADC augmente avec l'éclairement. L'état global est \texttt{ON} si au moins trois lectures dépassent 250.
-	\item \textbf{Batterie :} l'ESP32 mesure la tension au GPIO 34 à travers un pont diviseur. Le serveur classe ensuite la batterie selon des seuils de tension (\texttt{FAIBLE}, \texttt{OK}, \texttt{PLEINE} ou \texttt{INCONNU}), sans estimer un pourcentage, pour privilégier la fiabilité et la simplicité.
+	\item \textbf{Batterie :} l'ESP32 mesure la tension au GPIO 34 à travers un pont diviseur et pilote localement les LEDs selon les seuils de tension. Le serveur recalcule l'état (\texttt{FAIBLE}, \texttt{OK}, \texttt{PLEINE} ou \texttt{INCONNU}) pour le tableau de bord, sans afficher de pourcentage de charge.
 	\end{itemize}
 
 	\begin{figure}[htbp]
@@ -226,10 +226,10 @@
 	\end{figure}
 	
 	\subsection{L'architecture logicielle (Edge vs Cloud)}
-	L'ESP32 lit les capteurs et transmet chaque seconde une trame CSV brute de six champs (\texttt{temp,ldr1,ldr2,ldr3,ldr4,batterieV}). Le serveur \textbf{Node.js / Express} hébergé sur \textbf{Render} valide ces mesures, calcule l'état du climatiseur ($T \le 29\,^\circ\mathrm{C}$), l'état de l'éclairage (au moins 3 LDR $> 250$) et l'état de la batterie à partir de la tension, puis expose les trois équipements dans le JSON du site. Les données sont déclarées périmées après 30 secondes sans trame.
+	L'ESP32 lit les capteurs et tente de transmettre une trame CSV positionnelle de six champs selon une période nominale d'une seconde, susceptible d'être allongée par les lectures et les délais de la requête HTTPS : \texttt{tempC,\allowbreak{}ldr35ADC,\allowbreak{}ldr32ADC,\allowbreak{}ldr33ADC,\allowbreak{}ldr36ADC,\allowbreak{}batteryVoltageV}. Les quatre LDR sont envoyées en valeurs ADC brutes et le dernier champ est la tension batterie en volts, calculée par l'ESP32. Le serveur \textbf{Node.js / Express}, hébergé sur \textbf{Render} et servant également les fichiers du frontend, valide les mesures et recalcule les états pour exposer les trois équipements dans le JSON du site. Les données sont déclarées périmées après 30 secondes sans trame.
 	
 	\subsection{Le protocole de transport}
-	La trame CSV à six champs utilise un tampon fixe et transporte les mesures brutes : température, quatre lectures ADC des LDR et tension batterie calculée par le pont diviseur. Tous les seuils et états sont déterminés côté serveur.
+	La trame \texttt{text/plain} contient six champs séparés par des virgules, dans l'ordre \texttt{tempC,\allowbreak{}ldr35ADC,\allowbreak{}ldr32ADC,\allowbreak{}ldr33ADC,\allowbreak{}ldr36ADC,\allowbreak{}batteryVoltageV} (par exemple \texttt{26.25,\allowbreak{}180,\allowbreak{}450,\allowbreak{}620,\allowbreak{}390,\allowbreak{}3.780}). L'ESP32 évalue localement les seuils pour piloter immédiatement ses quatre LEDs de signalisation, tandis que le serveur reproduit ces règles à la réception afin d'alimenter le tableau de bord et la journalisation.
 	
 	\subsection{Affectation des broches}
 	Le tableau~\ref{tab:broches} récapitule le câblage de l'ESP32 DevKit.
@@ -283,7 +283,7 @@
 	\end{multicols}
 	
 	\section{Réalisation et prototypage}
-	Le prototype est assemblé sur plaque d'essai autour d'une cellule rechargeable et de son module. Le pont de mesure utilise une résistance de 10\,k$\Omega$ côté positif et de 4,7\,k$\Omega$ côté GND; l'alimentation de l'ESP32 respecte la sortie prévue par le module et les limites de la carte.
+	Le prototype est assemblé sur plaque d'essai autour d'une cellule rechargeable et de son module. Le pont de mesure utilise une résistance de 10\,k$\Omega$ côté positif et de 4,7\,k$\Omega$ côté GND ; l'alimentation de l'ESP32 respecte la sortie prévue par le module et les limites de la carte.
 
 	\begin{figure}[htbp]
 	\centering
@@ -306,34 +306,34 @@
 	Les scénarios de vérification de la chaîne sont :
 	\begin{enumerate}
 		\item \textbf{Climatiseur :} si $T \le 29{,}0\,^\circ\mathrm{C}$, l'état et la LED GPIO 25 passent à \texttt{ON} ; au-dessus de $29{,}0\,^\circ\mathrm{C}$, ils passent à \texttt{OFF}.
-		\item \textbf{Éclairage majoritaire :} si trois lectures LDR ou plus dépassent 250 ADC, le serveur et la carte Éclairage passent à \texttt{ON}.
-		\item \textbf{Éclairage minoritaire :} si moins de trois lectures dépassent 250 ADC, l'état calculé et affiché passe à \texttt{OFF}.
-		\item \textbf{Surveillance batterie :} une tension sous 3,4\,V produit l'état \texttt{FAIBLE}; au-dessus de 4,1\,V, l'état devient \texttt{PLEINE}; entre les deux, il est \texttt{OK}. Une mesure hors plage donne \texttt{INCONNU}.
+		\item \textbf{Éclairage majoritaire :} si trois lectures LDR ou plus dépassent 250 ADC, l'ESP32, le serveur et la carte Éclairage passent à \texttt{ON}.
+		\item \textbf{Éclairage minoritaire :} si les quatre lectures sont valides et moins de trois dépassent 250 ADC, l'état calculé et affiché passe à \texttt{OFF}.
+		\item \textbf{Surveillance batterie :} une tension sous 3,4\,V produit l'état \texttt{FAIBLE} ; au-dessus de 4,1\,V, l'état devient \texttt{PLEINE} ; entre les deux, il est \texttt{OK}. Une mesure hors plage donne \texttt{INCONNU}.
 		\item \textbf{Simulation de batterie faible :} sous une tension inférieure à 3,4\,V, la LED GPIO 27 clignote et le site affiche \texttt{FAIBLE}.
-		\item \textbf{Capteur invalide :} une valeur \texttt{ERR} est publiée en \texttt{INCONNU} sans invalider les autres mesures de la trame.
+		\item \textbf{Capteurs invalides :} la sonde thermique transmet \texttt{ERR} en cas de lecture invalide. Les quatre LDR et la tension batterie sont envoyées numériquement, puis validées par plage côté serveur (ADC de 0 à 4095 et tension de 2,50 à 4,25\,V) ; une mesure rejetée devient \texttt{INCONNU} sans invalider les autres champs de la trame.
 	\end{enumerate}
 	
 	\section{Apports du stage}
 	Ce stage m'a permis de maîtriser l'acquisition embarquée sur ESP32 (bus 1-Wire, ADC1, alimentation par module de recharge et transmission HTTP), le développement d'une API REST Node.js déployée sur Render ainsi que la gestion itérative d'un projet IoT jusqu'à la livraison d'un MVP.
 	
-	\section{Fonctionnement temps réel}
-	L'ESP32 fonctionne en mode temps réel continu afin de garantir une réactivité immédiate des mesures et des LEDs locales.
+	\section{Cadencement des mesures}
+	La boucle de l'ESP32 vise une période nominale d'une seconde. Cette cadence n'est pas déterministe : la lecture des capteurs et la requête HTTP(S) sont synchrones et leur durée peut allonger un cycle. Les LEDs sont pilotées localement, sans attendre la réponse du serveur.
 
 	\section{Journalisation et diagnostic}
 Le système est configuré pour être totalement autonome. Le moniteur série n'est utilisé qu'à des fins de débogage critique. Les alertes critiques sont présentées sur le tableau de bord.\par
 
 \section{Difficultés rencontrées}
 	\begin{itemize}
-		\item \textbf{Erreur \texttt{-127}~$^\circ\mathrm{C}$ du DS18B20 :} corrigée par l'ajout d'une résistance de pull-up de 4,7\,k$\Omega$ entre la ligne de données et le 3,3\,V; les lectures invalides sont transmises comme \texttt{"ERR"}.
-		\item \textbf{Cadencement du firmware :} la lecture des capteurs et la transmission HTTP sont séquencées dans une boucle visant une période d'une seconde.
+		\item \textbf{Erreur \texttt{-127}~$^\circ\mathrm{C}$ du DS18B20 :} corrigée par l'ajout d'une résistance de pull-up de 4,7\,k$\Omega$ entre la ligne de données et le 3,3\,V ; les lectures invalides sont transmises comme \texttt{ERR}.
+		\item \textbf{Cadencement du firmware :} la boucle vise une période nominale d'une seconde, mais les lectures et l'envoi HTTPS synchrones peuvent la dépasser.
 		\item \textbf{Démarrage à froid de Render :} l'écran de chargement et l'appel initial au service accompagnent le réveil du serveur avant l'affichage du tableau de bord.
-		\item \textbf{Capteurs défaillants :} les valeurs invalides sont traitées séparément, publiées comme \texttt{null} et affichées à l'état \texttt{INCONNU}, sans masquer l'autre mesure.
+		\item \textbf{Capteurs défaillants :} la sonde thermique transmet le jeton \texttt{ERR} si sa lecture est invalide ; le serveur valide séparément les nombres reçus des LDR et de la batterie selon leurs plages attendues. Chaque champ invalide est présenté comme \texttt{INCONNU} sans masquer les autres mesures.
 	\end{itemize}
 	
 	\chapter*{Conclusion}
 	\addcontentsline{toc}{chapter}{Conclusion}
 	
-	Ce stage effectué du 02 au 28 novembre 2026 au sein de BFT Group a permis de concevoir, câbler et valider le prototype \textbf{SmartOffice}, une chaîne IoT \textit{Edge-to-Cloud} complète reposant sur un ESP32 en fonctionnement temps réel, une API Node.js/Express hébergée sur Render et un tableau de bord web supervisant température, éclairage et état batterie d'une salle.
+	Ce stage effectué du 02 au 28 novembre 2026 au sein de BFT Group a permis de concevoir, câbler et valider le prototype \textbf{SmartOffice}, une chaîne IoT \textit{Edge-to-Cloud} reposant sur un ESP32 dont la boucle vise une période nominale d'une seconde, une API Node.js/Express hébergée sur Render et un tableau de bord web supervisant la température, l'éclairage et l'état de la batterie d'une salle.
 
 	En perspectives d'évolution, une future version pourra intégrer un capteur de courant pour le suivi énergétique des équipements ainsi que le mode \textit{Deep Sleep} afin d'optimiser l'autonomie sur batterie.
 	

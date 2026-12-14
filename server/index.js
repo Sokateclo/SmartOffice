@@ -1,6 +1,6 @@
 /*
  * Titre : SmartOffice - Serveur Backend Node.js / Express (MVP)
- * Description : Ingestion CSV (temp, 4 LDR, etat batterie), API REST et journaux.
+ * Description : Ingestion CSV de l'ESP32, calcul des etats et API REST.
  * Auteur : SONOUNAMETO Kafui Ted-Clovis (BFT GROUP)
  */
 
@@ -19,9 +19,11 @@ const NB_MAX_LOGS = 500;
 const PINS_LDR = [35, 32, 33, 36];
 const SEUIL_TEMP = 29.0;
 const SEUIL_LDR = 250;
-const DERNIER_CANAL_LDR = 4;
+const NB_LDR_REQUISES = 3;
 const BATTERIE_MIN_V = 2.5;
 const BATTERIE_MAX_V = 4.25;
+const BATTERIE_FAIBLE_V = 3.4;
+const BATTERIE_PLEINE_V = 4.1;
 
 let derniereMesure = null;
 let derniereHeureReception = 0;
@@ -40,26 +42,17 @@ function ajouterLog(source, level, event, details = {}) {
     console.log(`[${entree.source}][${entree.level}] ${entree.event}`, entree.details);
 }
 
-function lireEntierADC(champ) {
+// Valide un champ CSV selon sa plage et son format attendus.
+function lireNombreValide(champ, min, max, {
+    entier = false, decimales = null, minExclusif = false
+} = {}) {
     if (champ === 'ERR' || champ === '') return null;
     const valeur = Number(champ);
-    return Number.isInteger(valeur) && valeur >= 0 && valeur <= 4095 ? valeur : null;
-}
-
-function formaterTemperature(champ) {
-    if (champ === 'ERR' || champ === '') return null;
-    const valeur = Number(champ);
-    return Number.isFinite(valeur) && valeur > -100 && valeur <= 125
-        ? Number(valeur.toFixed(1))
-        : null;
-}
-
-function lireTensionBatterie(champ) {
-    if (champ === 'ERR' || champ === '') return null;
-    const tension = Number(champ);
-    return Number.isFinite(tension) && tension >= BATTERIE_MIN_V && tension <= BATTERIE_MAX_V
-        ? Number(tension.toFixed(3))
-        : null;
+    if (!Number.isFinite(valeur) || (minExclusif ? valeur <= min : valeur < min) || valeur > max) {
+        return null;
+    }
+    if (entier && !Number.isInteger(valeur)) return null;
+    return decimales === null ? valeur : Number(valeur.toFixed(decimales));
 }
 
 function formaterMesure(equipmentId, type, value, unit, state, displayValue, displayState) {
@@ -74,6 +67,27 @@ function mesuresIndisponibles(libelle = 'INCONNU') {
     ];
 }
 
+// Recalcule les etats pour l'API; les LEDs restent pilotees localement par l'ESP32.
+function evaluerEtats(temperature, ldrs, tensionBatterie) {
+    const nbLdrsClaire = ldrs.filter((valeur) => valeur !== null && valeur > SEUIL_LDR).length;
+    const nbLdrsIndisponibles = ldrs.filter((valeur) => valeur === null).length;
+
+    const etatClim = temperature === null
+        ? 'INCONNU'
+        : temperature <= SEUIL_TEMP ? 'ON' : 'OFF';
+
+    let etatLumineux = 'INCONNU';
+    if (nbLdrsClaire >= NB_LDR_REQUISES) etatLumineux = 'ON';
+    else if (nbLdrsClaire + nbLdrsIndisponibles < NB_LDR_REQUISES) etatLumineux = 'OFF';
+
+    const etatBatterie = tensionBatterie === null ? 'INCONNU'
+        : tensionBatterie < BATTERIE_FAIBLE_V ? 'FAIBLE'
+            : tensionBatterie > BATTERIE_PLEINE_V ? 'PLEINE' : 'OK';
+
+    return { etatClim, etatLumineux, etatBatterie, nbLdrsClaire, nbLdrsIndisponibles };
+}
+
+// L'ESP32 envoie six champs text/plain dans un ordre fixe.
 app.post('/api/measurements', (req, res) => {
     if (typeof req.body !== 'string' || req.body.trim() === '') {
         ajouterLog('server', 'warn', 'measurement_rejected', { reason: 'empty_body' });
@@ -88,22 +102,16 @@ app.post('/api/measurements', (req, res) => {
         return res.status(400).send('Expected: temp,ldr1,ldr2,ldr3,ldr4,batterieV');
     }
 
-    const temperature = formaterTemperature(champs[0]);
-    const ldrs = champs.slice(1, DERNIER_CANAL_LDR + 1).map(lireEntierADC);
-    const nbLdrsClaire = ldrs.filter((valeur) => valeur !== null && valeur > SEUIL_LDR).length;
-    const nbLdrsIndisponibles = ldrs.filter((valeur) => valeur === null).length;
-
-    let etatClim = 'INCONNU';
-    if (temperature !== null) etatClim = temperature <= SEUIL_TEMP ? 'ON' : 'OFF';
-
-    let etatLumineux = 'INCONNU';
-    if (nbLdrsClaire >= 3) etatLumineux = 'ON';
-    else if (nbLdrsClaire + nbLdrsIndisponibles < 3) etatLumineux = 'OFF';
-
-    const tensionBatterie = lireTensionBatterie(champs[5]);
-    const etatBatterie = tensionBatterie === null ? 'INCONNU'
-        : tensionBatterie < 3.4 ? 'FAIBLE'
-            : tensionBatterie > 4.1 ? 'PLEINE' : 'OK';
+    const temperature = lireNombreValide(
+        champs[0], -100, 125, { decimales: 1, minExclusif: true }
+    );
+    const ldrs = champs.slice(1, PINS_LDR.length + 1)
+        .map((champ) => lireNombreValide(champ, 0, 4095, { entier: true }));
+    const tensionBatterie = lireNombreValide(
+        champs[5], BATTERIE_MIN_V, BATTERIE_MAX_V, { decimales: 3 }
+    );
+    const { etatClim, etatLumineux, etatBatterie, nbLdrsClaire, nbLdrsIndisponibles } =
+        evaluerEtats(temperature, ldrs, tensionBatterie);
 
     const valeurLumiere = nbLdrsIndisponibles === 0 ? nbLdrsClaire : null;
     const affichageLumiere = `${nbLdrsClaire}/4`;
@@ -148,14 +156,13 @@ app.post('/api/measurements', (req, res) => {
     };
     derniereHeureReception = ts;
 
-    const raw = {
-        tempC: champs[0],
-        ldr: Object.fromEntries(PINS_LDR.map((pin, index) => [`gpio${pin}`, ldrs[index]])),
-        batteryVoltageRaw: champs[5],
-        batteryVoltageV: tensionBatterie
-    };
     ajouterLog('esp32', 'info', 'measurement_received', {
-        raw,
+        raw: {
+            tempC: champs[0],
+            ldr: Object.fromEntries(PINS_LDR.map((pin, index) => [`gpio${pin}`, ldrs[index]])),
+            batteryVoltageRaw: champs[5],
+            batteryVoltageV: tensionBatterie
+        },
         states: { climate: etatClim, lighting: etatLumineux, battery: etatBatterie }
     });
 
